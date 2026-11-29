@@ -13,9 +13,31 @@ import pytest
 pytest.importorskip("curobo.geom.sdf.world")
 from curobo.geom.types import Cuboid, WorldConfig  # noqa: E402
 from curobo.types.base import TensorDeviceType  # noqa: E402
-from pxr import Usd, UsdGeom  # noqa: E402
+from pxr import Sdf, Usd, UsdGeom  # noqa: E402
 
-from autodata_interfaces.motion_planners.curobo.curobo_planner import CuroboPlanner  # noqa: E402
+from autodata_interfaces.motion_planners.curobo.curobo_planner import CuroboPlanner, _usd_collision_stage  # noqa: E402
+
+
+@pytest.mark.parametrize("scale_value", [None, (2, 3, 4)])
+def test_collision_reader_preserves_live_layers_and_session_overrides(scale_value):
+    stage = Usd.Stage.CreateInMemory()
+    mesh = UsdGeom.Mesh.Define(stage, "/object/mesh").GetPrim()
+    mesh.CreateAttribute("xformOp:scale", Sdf.ValueTypeNames.Float3)
+    if scale_value is not None:
+        mesh.GetAttribute("xformOp:scale").Set(scale_value)
+    UsdGeom.Mesh.Define(stage, "/object/missing_scale")
+    with Usd.EditContext(stage, stage.GetSessionLayer()):
+        UsdGeom.Xformable(stage.GetPrimAtPath("/object")).AddTranslateOp().Set((1, 2, 3))
+    before = [layer.ExportToString() for layer in (stage.GetRootLayer(), stage.GetSessionLayer())]
+
+    reader = _usd_collision_stage(stage)
+
+    assert [layer.ExportToString() for layer in (stage.GetRootLayer(), stage.GetSessionLayer())] == before
+    assert reader.GetRootLayer() == stage.GetRootLayer()
+    assert reader.GetSessionLayer() != stage.GetSessionLayer()
+    assert reader.GetPrimAtPath("/object").GetAttribute("xformOp:translate").Get() == (1, 2, 3)
+    assert reader.GetPrimAtPath("/object/mesh").GetAttribute("xformOp:scale").Get() == (scale_value or (1, 1, 1))
+    assert reader.GetPrimAtPath("/object/missing_scale").GetAttribute("xformOp:scale").Get() == (1, 1, 1)
 
 
 def _planner(world):

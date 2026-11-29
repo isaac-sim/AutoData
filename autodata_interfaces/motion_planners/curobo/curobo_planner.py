@@ -37,24 +37,38 @@ from autodata_interfaces.motion_planners.motion_planner_base import MotionPlanne
 from autodata_utils import pose_math as PoseUtils
 
 if TYPE_CHECKING:
+    from pxr import Usd
+
     from autodata_interfaces.datastream.datastream import Datastream
     from autodata_interfaces.motion_planners.curobo.plan_visualizer import PlanVisualizer
 
 
-def _usd_mesh_missing_scales_fill(stage: Any) -> None:
-    """Supply identity scale where cuRobo's USD reader requires an authored mesh value."""
+def _usd_collision_stage(stage: Usd.Stage) -> Usd.Stage:
+    """Supply cuRobo's mesh defaults without editing simulated collision shapes.
 
-    from pxr import Gf, Sdf, UsdGeom
+    Args:
+        stage: Live simulation stage, including session-layer overrides.
 
-    for prim in stage.Traverse():
-        if not prim.IsA(UsdGeom.Mesh):
-            continue
-        scale = prim.GetAttribute("xformOp:scale")
-        if scale and scale.Get() is not None:
-            continue
-        if not scale:
-            scale = prim.CreateAttribute("xformOp:scale", Sdf.ValueTypeNames.Float3)
-        scale.Set(Gf.Vec3f(1.0))
+    Returns:
+        Separate stage with reader-only defaults in its own session layer.
+    """
+
+    from pxr import Gf, Sdf, Usd, UsdGeom
+
+    session = Sdf.Layer.CreateAnonymous()
+    session.TransferContent(stage.GetSessionLayer())
+    reader_stage = Usd.Stage.Open(stage.GetRootLayer(), session)
+    with Usd.EditContext(reader_stage, session):
+        for prim in reader_stage.Traverse():
+            if not prim.IsA(UsdGeom.Mesh):
+                continue
+            scale = prim.GetAttribute("xformOp:scale")
+            if scale and scale.Get() is not None:
+                continue
+            if not scale:
+                scale = prim.CreateAttribute("xformOp:scale", Sdf.ValueTypeNames.Float3)
+            scale.Set(Gf.Vec3f(1.0))
+    return reader_stage
 
 
 def _self_collision_fallback_buffers_reset_install(motion_gen: MotionGen) -> None:
@@ -605,7 +619,8 @@ class CuroboPlanner(MotionPlannerBase):
             self._static_world_config = owner._static_world_config
             return
 
-        _usd_mesh_missing_scales_fill(self.usd_helper.stage)
+        geometry_reader = UsdHelper()
+        geometry_reader.load_stage(_usd_collision_stage(self.usd_helper.stage))
         # Prim scoping for obstacle extraction comes from the Datastream (collision-world source),
         # not from direct env access.
         env_prim_path = self.datastream.get_env_prim_path(self.env_id)
@@ -624,7 +639,7 @@ class CuroboPlanner(MotionPlannerBase):
 
         # USD articulation-link transforms need not equal the live controller root. Extract in
         # the env frame, then use the same live root transform as goals and dynamic objects.
-        self._static_world_config = self.usd_helper.get_obstacles_from_stage(
+        self._static_world_config = geometry_reader.get_obstacles_from_stage(
             only_paths=[env_prim_path],
             reference_prim_path=env_prim_path,
             ignore_substring=ignore_list,
