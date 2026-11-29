@@ -30,25 +30,6 @@ scene:
       black_sorting_bin:
         scale: [0.8, 1.0, 1.0]
 
-events:
-  add:
-    # Keep the lightweight beaker from the reviewed task, but use a realistic bowl mass so
-    # incidental pour contact cannot displace the later motion-planning target.
-    set_sorting_bowl_mass:
-      func: isaaclab.envs.mdp:randomize_rigid_body_mass
-      mode: startup
-      params:
-        asset_cfg: sorting_bowl
-        mass_distribution_params: [0.2, 0.2]
-        operation: abs
-    set_sorting_beaker_mass:
-      func: isaaclab.envs.mdp:randomize_rigid_body_mass
-      mode: startup
-      params:
-        asset_cfg: sorting_beaker
-        mass_distribution_params: [0.01, 0.01]
-        operation: abs
-
 control:
   # Match the reviewed ScheduleGen task objective while retaining the current
   # Isaac Lab Pink controller implementation and DAQP solver.

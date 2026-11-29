@@ -192,6 +192,7 @@ def _environment_config(physics_backend: str, env_profile: str | None = None) ->
     Returns:
         Task configuration with backend-specific settings applied.
     """
+    from isaaclab.sim.schemas import MassCfg
     from isaaclab_arena.environments.isaaclab_arena_manager_based_env_cfg import ArenaPhysicsCfg
     from isaaclab_tasks.contrib.pick_place.nutpour_gr1t2_pink_ik_env_cfg import NutPourGR1T2PinkIKEnvCfg
 
@@ -201,6 +202,15 @@ def _environment_config(physics_backend: str, env_profile: str | None = None) ->
     config = NutPourGR1T2PinkIKEnvCfg()
     # The table is a fixed fixture, not a dynamic object included in episode resets.
     config.scene.table.spawn.rigid_props.kinematic_enabled = True
+    # Fixed task masses belong in the spawned model, not startup randomization.
+    for asset, mass_kg in (
+        (config.scene.sorting_bowl, 0.2),
+        (config.scene.sorting_beaker, 0.01),
+        (config.scene.factory_nut, 0.2),
+    ):
+        asset.spawn.mass_props = {"/Geometry/[^/]+": [MassCfg(mass=mass_kg)]}
+        asset.spawn.mass_props_create_if_missing = True
+    config.events.set_factory_nut_mass = None
     config.actions.gr1_action.class_type = PinkInverseKinematicsActionSharedUrdf
     config.sim.physics = getattr(ArenaPhysicsCfg(), physics_backend)
     if physics_backend == "newton":
