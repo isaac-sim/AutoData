@@ -58,6 +58,7 @@ def ci_launcher(tmp_path):
         TEST_DOCKER_LOG=str(log),
         FORCE_REBUILD="false",
         AUTODATA_RESULTS_DIR="",
+        AUTODATA_BENCHMARK_DIR="",
     )
 
     def run(**variables):
@@ -79,7 +80,8 @@ def ci_launcher(tmp_path):
         assert source.stat().st_uid == os.getuid()
         (source / "arena-cache-write-check").write_text("writable")
         command = args[args.index("env") :]
-        assert command[4:7] == ["python", "-m", "pytest"]
+        assert command[command.index("python") :][:3] == ["python", "-m", "pytest"]
+        assert f"AUTODATA_BENCHMARK_DIR={variables.get('AUTODATA_BENCHMARK_DIR', '')}" in command
         return source
 
     return run, runner_temp
@@ -96,3 +98,8 @@ def test_ci_cache_respects_explicit_mount(ci_launcher, tmp_path):
     run, _ = ci_launcher
     selected = tmp_path / "selected cache"
     assert run(AUTODATA_DOCKER_CACHE_DIR=str(selected)) == selected
+
+
+def test_benchmark_dir_is_forwarded_into_the_container(ci_launcher):
+    run, _ = ci_launcher
+    run(AUTODATA_BENCHMARK_DIR="test-results/benchmarks")
