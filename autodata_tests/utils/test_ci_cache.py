@@ -58,6 +58,7 @@ def ci_launcher(tmp_path):
         TEST_DOCKER_LOG=str(log),
         FORCE_REBUILD="false",
         AUTODATA_RESULTS_DIR="",
+        AUTODATA_BENCHMARK_DIR="",
     )
 
     def run(**variables):
