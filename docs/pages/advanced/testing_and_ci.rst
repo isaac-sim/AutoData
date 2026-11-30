@@ -29,7 +29,8 @@ The suite is organized in tiers of increasing cost:
      - Success-rate benchmarks (hundreds of attempts per run) asserting generation quality
        thresholds per task. Each also reports its run's :doc:`metrics <../references/metrics>`; with
        ``AUTODATA_BENCHMARK_DIR`` set, each writes its generation result, attempt log and report to a
-       subdirectory named after the benchmark, replacing an earlier run's. Nightly-scale.
+       subdirectory named after the benchmark, replacing an earlier run's. The nightly sets it to ``test-results/benchmarks``, so the artifact
+       ``nightly-test-results`` holds them. Nightly-scale.
    * - ``test_data/``
      - Pre-annotated source datasets (Git LFS) used by the tests — and handy as quickstart
        inputs.

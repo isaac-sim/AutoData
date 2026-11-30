@@ -31,6 +31,7 @@ jobs:
       FORCE_REBUILD: "true"
       PYTEST_MARK: ""
       AUTODATA_RESULTS_DIR: test-results
+      AUTODATA_BENCHMARK_DIR: test-results/benchmarks
 
     steps:
       # Self-hosted runners persist the workspace; clear prior results so an early
