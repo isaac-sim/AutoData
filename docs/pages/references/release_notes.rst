@@ -18,9 +18,13 @@ with Isaac Sim 6.1.0 Docker images. See the
 * GR1 generation shares the USD-to-URDF conversion across its independent IK controllers.
 * Docker and native uv installations use the repository's ``uv.lock``, including the optional
   cuRobo group with Warp 1.16.
-* The conda installer uses Arena's locked Sim 6.1.0.0/Lab/PyTorch packages, supports named
-  environments with ``-n``, and includes AutoData's test tools. It checks prerequisites before
-  creating an environment and refuses to replace an existing environment with ``-c``.
+* The conda installer uses the Sim 6.1.0.0, Lab, Arena, and PyTorch packages from the repository's
+  ``uv.lock``, supports named environments with ``-n``, and includes AutoData's test tools. It checks
+  prerequisites before creating an environment and refuses to replace an existing environment with ``-c``.
+  It no longer installs Arena's ``openpi-client``.
+* ``uv.lock`` updates certifi, Pillow, PyJWT, and other packages to fix published security
+  vulnerabilities. Docker, native uv, and conda installations get the same versions. ``pip check`` reports the
+  versions that differ from Isaac Sim's declared requirements; see :doc:`../quickstart/installation`.
 
 Rebuild the Docker image when upgrading, or rerun ``./conda_installer.sh -i -n <environment-name>``
 for a Python 3.12 conda environment. See :doc:`../quickstart/installation` for both setup paths.
