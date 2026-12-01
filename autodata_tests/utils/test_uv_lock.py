@@ -30,7 +30,7 @@ AHEAD_OF_ARENA = {
     "oauthlib": "4.0.1",  # GHSA-3jp2-3mrg-2vxc
     "onnx": "1.23.2",  # GHSA-xrch-8vh7-h656
     "pillow": "13.0.0",  # GHSA-332p-7hrc-92wf
-    "pyjwt": "2.15.1",  # GHSA-42vr-xj54-vc7v; 2.15.1 also fixes a padding regression of 2.15.0.
+    "pyjwt": "2.15.1",  # GHSA-42vr-xj54-vc7v; 2.15.1 also fixes a padding regression from 2.14.0.
     "requests": "2.33.1",  # GHSA-gc5v-m9x4-r6x2
     "urllib3": "2.8.0",  # GHSA-8988-9cw3-xx77
     "werkzeug": "3.1.9",  # GHSA-g6x2-hccm-hh4m
@@ -66,21 +66,29 @@ def test_shared_packages_keep_arena_resolution():
     arena = _resolution(ARENA / "uv.lock")
     drift = {
         name: (arena[name], autodata[name])
-        for name in arena.keys() & autodata.keys() - AHEAD_OF_ARENA.keys()
+        for name in (arena.keys() & autodata.keys()) - AHEAD_OF_ARENA.keys()
         if arena[name] != autodata[name]
     }
-    assert not drift, f"Run `{RESEED}` with the uv version pinned in CI. Arena vs AutoData: {drift}"
+    assert not drift, f"Run `{RESEED}` with the uv version in .github/workflows/ci.yml. Arena vs AutoData: {drift}"
 
 
 def test_listed_packages_stay_ahead_of_arena():
     autodata = _resolution(ROOT / "uv.lock")
     arena = _resolution(ARENA / "uv.lock")
-    changed = {
-        name: [version for version, _ in autodata.get(name, [])]
-        for name, version in AHEAD_OF_ARENA.items()
-        if [version for version, _ in autodata.get(name, [])] != [version]
-    }
-    assert not changed, f"Run `{RESTORE}` with the uv version pinned in CI. Locked now: {changed}"
+    unlocked = [name for name in AHEAD_OF_ARENA if name not in autodata]
+    assert not unlocked, (
+        "AutoData no longer locks these. Remove them from AHEAD_OF_ARENA, and remove their [tool.uv] override pins "
+        f"from pyproject.toml: {unlocked}"
+    )
+    changed = {}
+    for name, version in AHEAD_OF_ARENA.items():
+        locked = [locked_version for locked_version, _ in autodata[name]]
+        if locked != [version]:
+            changed[name] = locked
+    assert not changed, (
+        "Put back any [tool.uv] override pin that these packages lost, then run "
+        f"`{RESTORE}` with the uv version in .github/workflows/ci.yml. Locked now: {changed}"
+    )
     caught_up = [
         name
         for name, version in AHEAD_OF_ARENA.items()
