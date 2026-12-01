@@ -197,6 +197,7 @@ def test_console_summary_marks_the_gate_and_says_how_to_compute_the_rest(tmp_pat
         "rate": _spec("rate", lambda ev: Value(0.25, n=4)),
         "held": _spec("held", lambda ev: Value(1.0, n=1), ("step_success",)),
         "planned": _spec("planned", lambda ev: Value(1.0, n=1), ("attempts.extras.planning_time_s",)),
+        "timed": _spec("timed", lambda ev: Value(1.0, n=1), ("run.generation_time_s",)),
     }
     report = build_report(_dataset(tmp_path / "d.hdf5"), metrics=metrics)
     gate = tmp_path / "gate.yaml"
@@ -207,7 +208,20 @@ def test_console_summary_marks_the_gate_and_says_how_to_compute_the_rest(tmp_pat
     assert "gate failed on 1 of 1" in summary
     assert re.search(r"✗ rate +25% +4 samples", summary)
     assert "needs --record_metric_inputs: held" in summary
-    assert "needs --result_file: planned" in summary
+    assert "needs --result_file: planned, timed" in summary
+
+    plain_result = tmp_path / "plain.json"
+    plain_result.write_text(json.dumps({"num_success": 1, "num_attempts": 1}))
+    summary = format_report(build_report(str(tmp_path / "d.hdf5"), result_file=str(plain_result), metrics=metrics))
+
+    assert "needs --record_metric_inputs: held, planned, timed" in summary
+
+    dataset = _dataset(tmp_path / "run.hdf5", entry={"run_id": "run-b", "exported_episodes": 1})
+    summary = format_report(build_report(dataset, result_file=_run(tmp_path, "run-a"), metrics=metrics))
+
+    assert "needs the run's attempt log: planned" in summary
+    assert "needs the result file of a completed run: timed" in summary
+    assert "result.run-b.attempts.jsonl does not exist" in summary
 
 
 def test_degenerate_inputs_are_reported_without_breaking_the_summary_or_json(tmp_path):

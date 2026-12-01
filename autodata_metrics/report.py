@@ -55,7 +55,9 @@ def read_run(
         return result, None, warnings
     text = _read_text(attempts_path)
     attempts = None
-    if text is not None:
+    if text is None:
+        warnings.append(f"{attempts_path} does not exist")
+    else:
         attempts = [
             parse(_json(line, attempts_path), ATTEMPT, f"{attempts_path} line {number}")
             for number, line in enumerate(text.splitlines(), start=1)
@@ -497,7 +499,11 @@ def _not_computed_because(row: Mapping[str, Any], inputs: Mapping[str, Any]) -> 
     if missing.startswith("source."):
         return "needs a --source annotated with --record_metric_inputs"
     if missing == "attempts" or missing.startswith("run."):
-        return "needs --result_file" if inputs["result_file"] is None else "needs --record_metric_inputs"
+        if inputs["result_file"] is None:
+            return "needs --result_file"
+        if inputs["run_id"] is None:
+            return "needs --record_metric_inputs"
+        return "needs the run's attempt log" if missing == "attempts" else "needs the result file of a completed run"
     if missing.startswith("attempts.extras."):
         return "not reported by this algorithm"
     if missing.startswith(_METRIC_INPUT_KEYS):
