@@ -41,6 +41,9 @@ Isaac Lab or Isaac Lab-Arena revisions.
    * - Conda installation
      - Optional: Python 3.12, conda, uv >= 0.12.21, CMake, and a C++ compiler;
        ``conda_installer.sh`` installs the repository's ``uv.lock``. See :doc:`installation`.
+   * - Metrics only
+     - Python 3.12 with h5py, NumPy, and PyYAML; no GPU, Isaac Sim, or submodules.
+       See :doc:`../references/metrics`.
    * - Isaac Sim
      - ``isaacsim==6.1.0.0`` for native installs; Docker reuses Sim from ``nvcr.io/nvidia/isaac-sim:6.1.0``.
    * - Isaac Lab

@@ -16,6 +16,12 @@ table.gallery img {
     border-radius: 4px;
 }
 
+/* Metric names and evidence keys are long literals. Let them wrap so that the definitions stay in view. */
+table.autodata-metrics code.literal span.pre {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 /* Remove border and box-shadow from gallery table */
 table.gallery,
 table.gallery td,

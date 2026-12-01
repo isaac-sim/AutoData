@@ -3,8 +3,9 @@ Metrics
 
 ``scripts/validate_dataset.py --report`` computes the metrics of a dataset and, given its result
 file, of the generation run that produced it. Metrics are computed from recorded files and need no
-simulator. Generate, annotate or retarget with ``--record_metric_inputs`` to record what they read;
-without it, most metrics report that their inputs are missing.
+simulator. Generate, annotate or retarget with ``--record_metric_inputs`` to record what they read, and
+generate with ``--result_file`` to record the run. Without them, most metrics report that their inputs are
+missing, and only making the dataset again records them.
 
 .. autodata-runtime::
 
@@ -48,10 +49,13 @@ warnings and metric results.
 
 - The second line is the verdict: valid episodes, how many metrics were computed, and, with ``--gate``,
   the gate, whose metrics are marked ✓ or ✗.
-- **Value** is the metric's value; a metric with percentiles shows the one a gate checks by default.
-  **Source** is the same metric on the ``--source`` dataset's valid episodes. **Based on** is the sample
-  count, with a rate's 95% interval and, when some checks did not apply, how many checks a pass rate rests
-  on.
+- **Value** is the metric's value. A metric with several entries, such as the ``p50`` and ``p95``
+  percentiles of ``motion_smoothness`` or the ``velocity`` and ``acceleration`` shares of
+  ``joint_limit_ratio``, shows its primary entry, which a gate checks by default. The ✓ or ✗ mark gives the
+  result for the entry that the gate checks. The JSON report gives every entry. **Source** is the same metric
+  on the ``--source`` dataset's valid episodes. **Based on** is the sample count, with the 95% interval of a
+  metric that has one, such as ``generation_success_rate``, and, when some checks did not apply, how many
+  checks a pass rate rests on.
 - **Not computed** groups the metrics that do not apply by what would make them apply. A metric that
   fails is listed under **Errors**; the other metrics are still computed.
 
@@ -60,6 +64,24 @@ earlier result of an interrupted rerun, is set aside with a warning, and the run
 attempt log. The report refuses a dataset, result file and attempt log whose episode, attempt or success
 counts disagree, as they do after datasets are merged. When the result file records the run's source, the
 report also refuses a different ``--source``; without that record, the source is not verified.
+
+The report reads the attempt log from the directory of the result file, by the name that the result file
+records, or as ``<result_file stem>.<run_id>.attempts.jsonl`` when the result file is missing or comes from
+another run. To report a run on another computer, copy the dataset, its result file and its attempt log, and
+keep the result file and the attempt log together. Without the attempt log, the report warns that the log
+does not exist, and ``generation_success_rate`` and the planning metrics are not computed.
+
+Without the simulation environment
+----------------------------------
+
+The report needs only Python 3.12 with h5py, NumPy and PyYAML, and the ``scripts``, ``autodata_metrics`` and
+``autodata_utils`` folders of an AutoData clone. A clone without submodules is enough. Run this command from
+the repository root. It does not use or change the repository's uv environment.
+
+.. code-block:: bash
+
+   PYTHONPATH=. uv run --isolated --no-project --python 3.12 --with h5py --with numpy --with pyyaml \
+       python scripts/validate_dataset.py datasets/generated.hdf5 --report --result_file datasets/generated.json
 
 What the report trusts
 ----------------------
@@ -100,6 +122,31 @@ Built-in metrics
 
 :autodata_metrics_table:
 
+``joint_limit_ratio`` counts an episode when a joint reaches ``NEAR_LIMIT`` times its datasheet limit at a
+recorded step. It reads ``states/articulation/<asset>/joint_velocity``, and the acceleration is the change of
+velocity between two recorded steps, divided by the control step (``dt`` × ``decimation``). The metric has one
+entry for each kind of limit that the embodiment gives, ``velocity`` and ``acceleration``. The summary shows
+``velocity`` when the embodiment gives it, and a gate without ``key`` checks it. Set ``key: acceleration`` to
+gate the other entry.
+
+``generation_success_rate`` and ``planning_failure_rate`` are stop-corrected. When generation reaches its
+target, it cancels the attempts that are still running, and the attempt log does not record them. Longer
+attempts are more likely to be canceled, so a rate over the logged attempts can be biased. A stop-corrected
+rate counts only the attempts that started before the earliest time at which an environment finished its last
+logged attempt. Thus, it can count fewer attempts than ``num_attempts`` in the result file. The correction
+applies when the result file gives the number of environments and every environment logged at least three
+attempts. Otherwise, the rates count every logged attempt. In the JSON report, ``details.stop_corrected``
+tells whether the correction applied.
+
+``time_to_dataset`` counts the annotation only when ``--source`` was annotated with
+``--record_metric_inputs``, and the shipped annotated datasets do not record it. For a manual annotation, it
+adds only the setup time of the annotation process, and ``details.uncounted_annotation_s`` gives the
+annotation time. With a source that does not record its annotation, the value is the setup time and the
+generation time of ``generate_dataset.py``, and the setup time includes the start of the simulator.
+``demos_per_gpu_hour`` divides the exported demonstrations by the generation time in GPU-hours,
+without setup. A run that finds a CUDA GPU counts one GPU, also when physics runs on the CPU
+(``--device cpu``).
+
 Diversity metrics
 -----------------
 
@@ -131,6 +178,9 @@ while leaving a gap between them. Moving objects can widen hand workspaces witho
 object-relative behaviors. Use the values as context or scoped regression diagnostics, not as data-quality
 acceptance scores. Coverage requires a declared target distribution and task-relevant tolerances; these
 metrics do not use a target or identify uncovered conditions.
+
+A ``start_layout_spread`` near zero means that the episodes start from the same scene layout, for example
+because the environment does not randomize it at reset.
 
 Comparing datasets
 ~~~~~~~~~~~~~~~~~~
