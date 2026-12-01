@@ -41,5 +41,7 @@ done
 mkdir -p -- "$current"
 # Failed or interrupted retries must not count as a successful cache use.
 rm -f -- "$current/.last-success"
-UV_CACHE_DIR="$current" UV_LINK_MODE=copy uv sync --locked --group curobo
+sync_environment() { UV_CACHE_DIR="$current" UV_LINK_MODE=copy uv sync --locked --group curobo; }
+# ovrtx's PyPI sdist downloads its wheel while it builds, outside uv's download retries.
+sync_environment || { echo "uv sync failed with status $?; retrying once" >&2; sync_environment; }
 touch -- "$current/.last-success"
