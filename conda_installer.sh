@@ -83,6 +83,10 @@ check_install_prerequisites() {
     require_cmd cmake
     require_cmd c++
     local file
+    if [[ ! -f "${REPO_ROOT}/uv.lock" ]]; then
+        echo "error: ${REPO_ROOT}/uv.lock not found." >&2
+        exit 1
+    fi
     for file in "${arena_root}/pyproject.toml" "${arena_root}/submodules/IsaacLab/pyproject.toml"; do
         if [[ ! -f "${file}" ]]; then
             echo "error: ${file} not found." >&2

@@ -44,6 +44,10 @@ def _load(path: Path) -> dict:
     return tomllib.loads(path.read_text())
 
 
+def _name(requirement: str) -> str:
+    return canonicalize_name(Requirement(requirement).name)
+
+
 def _resolution(lock: Path) -> dict[str, list]:
     # A lock can hold several records of one package, one per resolution fork. Dependency markers are left out:
     # uv writes equivalent markers differently depending on the root project.
@@ -82,7 +86,10 @@ def test_listed_packages_stay_ahead_of_arena():
         for name, version in AHEAD_OF_ARENA.items()
         if name in arena and min(Version(locked) for locked, _ in arena[name]) >= Version(version)
     ]
-    assert not caught_up, f"Arena's lock has these fixes. Remove them, and their pins, from AHEAD_OF_ARENA: {caught_up}"
+    assert not caught_up, (
+        "Arena's lock has these versions. Remove them from AHEAD_OF_ARENA, and make their [tool.uv] entries in "
+        f"pyproject.toml equal Arena's: {caught_up}"
+    )
 
 
 def test_resolver_settings_mirror_arena():
@@ -91,10 +98,10 @@ def test_resolver_settings_mirror_arena():
     # uv deprecates Arena's prerelease mode; if-necessary resolves this stack identically.
     if arena["prerelease"] == "if-necessary-or-explicit":
         arena["prerelease"] = "if-necessary"
-    for settings in (autodata, arena):
-        for key in ("override-dependencies", "constraint-dependencies"):
-            settings[key] = [
-                entry for entry in settings[key] if canonicalize_name(Requirement(entry).name) not in AHEAD_OF_ARENA
-            ]
+    for key in ("override-dependencies", "constraint-dependencies"):
+        # An AutoData entry for a listed package replaces Arena's entries for it; Arena's other entries still count.
+        replaced = {_name(entry) for entry in autodata[key]} & AHEAD_OF_ARENA.keys()
+        for settings in (autodata, arena):
+            settings[key] = [entry for entry in settings[key] if _name(entry) not in replaced]
     for key in ("environments", "prerelease", "index-strategy", "override-dependencies", "constraint-dependencies"):
         assert autodata[key] == arena[key], f"[tool.uv] {key} differs from Arena's"

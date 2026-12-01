@@ -23,8 +23,10 @@ with Isaac Sim 6.1.0 Docker images. See the
   prerequisites before creating an environment and refuses to replace an existing environment with ``-c``.
   It no longer installs Arena's ``openpi-client``.
 * ``uv.lock`` updates certifi, Pillow, PyJWT, and other packages to fix published security
-  vulnerabilities. Docker, native uv, and conda installations get the same versions. ``pip check`` reports the
-  versions that differ from Isaac Sim's declared requirements; see :doc:`../quickstart/installation`.
+  vulnerabilities. Docker, native uv, and conda installations get the same versions; the copies that Isaac Sim
+  bundles in its own extensions do not change. ``pip check`` reports the versions that differ from Isaac Sim's
+  declared requirements, and Pillow 13 stops some Isaac Sim Replicator writers from saving depth and
+  segmentation images; see :doc:`../quickstart/installation`.
 
 Rebuild the Docker image when upgrading, or rerun ``./conda_installer.sh -i -n <environment-name>``
 for a Python 3.12 conda environment. See :doc:`../quickstart/installation` for both setup paths.
