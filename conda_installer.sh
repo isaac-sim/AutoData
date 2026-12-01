@@ -16,7 +16,7 @@ Usage: $(basename "$0") [-n ENV_NAME] [-c] [-i] [-h]
 
   -n    Conda environment name (default: ${ENV_NAME})
   -c    Create conda env "${ENV_NAME}" with Python ${PYTHON_VERSION}
-  -i    Install Arena's locked Sim/Lab/PyTorch stack and AutoData with test tools
+  -i    Install the locked Sim/Lab/Arena/PyTorch stack and AutoData with test tools
         into the selected env (env must already exist, or combine with -c)
   -h    Show this help
 
@@ -83,8 +83,7 @@ check_install_prerequisites() {
     require_cmd cmake
     require_cmd c++
     local file
-    for file in "${arena_root}/pyproject.toml" "${arena_root}/uv.lock" \
-        "${arena_root}/submodules/IsaacLab/pyproject.toml"; do
+    for file in "${arena_root}/pyproject.toml" "${arena_root}/submodules/IsaacLab/pyproject.toml"; do
         if [[ ! -f "${file}" ]]; then
             echo "error: ${file} not found." >&2
             echo "       Run 'git submodule update --init --recursive' first." >&2
@@ -104,21 +103,20 @@ if not match or tuple(map(int, match.groups())) < tuple(map(int, sys.argv[2].spl
 install_all() {
     activate_env
     local conda_python="${CONDA_PREFIX}/bin/python"
-    local arena_root="${REPO_ROOT}/submodules/IsaacLab-Arena"
     local export_dir="${REPO_ROOT}/.cache/conda-installer"
     local lock_export="${export_dir}/pylock.toml"
     local constraints="${export_dir}/runtime-constraints.txt"
     mkdir -p "${export_dir}"
 
-    # PEP 751 preserves Arena's wheel URLs, hashes, overrides, and editable Lab
-    # sources. Export without re-resolving or writing inside either submodule.
-    echo ">>> Exporting Arena's locked Sim/Lab/PyTorch environment"
-    "${UV_EXE}" export --project "${arena_root}" --frozen --no-dev --format pylock.toml \
-        --output-file "${lock_export}" --quiet
+    # PEP 751 preserves the lock's wheel URLs, hashes, overrides, and editable Lab and
+    # Arena sources. Export without re-resolving or writing inside either submodule.
+    echo ">>> Exporting the locked Sim/Lab/Arena/PyTorch environment"
+    "${UV_EXE}" export --project "${REPO_ROOT}" --frozen --no-dev --no-emit-project --extra dev \
+        --format pylock.toml --output-file "${lock_export}" --quiet
     # Keep later AutoData/optional installs from changing any locked version.
     # Editable requirements are not valid constraints; their dependencies remain.
-    "${UV_EXE}" export --project "${arena_root}" --frozen --no-dev --format requirements.txt \
-        --no-emit-local --no-hashes --output-file "${constraints}" --quiet
+    "${UV_EXE}" export --project "${REPO_ROOT}" --frozen --no-dev --no-emit-project --extra dev \
+        --format requirements.txt --no-emit-local --no-hashes --output-file "${constraints}" --quiet
 
     # pip install retains unrelated packages (including conda's pip); pip sync
     # would remove them. Explicit --python prevents targeting a stray .venv.
@@ -129,7 +127,7 @@ install_all() {
     "${UV_EXE}" pip install --no-config --python "${conda_python}" \
         --constraint "${constraints}" --editable "${REPO_ROOT}[dev]"
 
-    echo ">>> Checking that the installed stack still matches Arena's lock"
+    echo ">>> Checking that the installed stack still matches the lock"
     "${UV_EXE}" pip install --no-config --python "${conda_python}" --check --requirements "${lock_export}"
     echo ">>> Installation complete. Activate with: conda activate ${ENV_NAME}"
 }
@@ -161,7 +159,7 @@ if [[ ! "${ENV_NAME}" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ || "${ENV_NAME}" == base 
     exit 1
 fi
 if [[ "$(uname -s)" != Linux || "$(uname -m)" != x86_64 ]]; then
-    echo "error: Arena's locked environment supports Linux x86_64 only." >&2
+    echo "error: the locked environment supports Linux x86_64 only." >&2
     exit 1
 fi
 if [[ -n "${VIRTUAL_ENV:-}" ]]; then

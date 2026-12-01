@@ -24,7 +24,7 @@ def installer(tmp_path):
     arena = root / "submodules/IsaacLab-Arena"
     lab = arena / "submodules/IsaacLab"
     lab.mkdir(parents=True)
-    for path in (arena / "pyproject.toml", arena / "uv.lock", lab / "pyproject.toml"):
+    for path in (arena / "pyproject.toml", lab / "pyproject.toml"):
         path.write_text("")
 
     commands = tmp_path / "bin"
@@ -121,9 +121,10 @@ def test_combined_install_targets_named_environment_in_either_order(installer, a
     constraints = installs[1][installs[1].index("--constraint") + 1]
     assert constraints.endswith(".cache/conda-installer/runtime-constraints.txt")
     assert any("--no-emit-local" in call and constraints in call for call in calls)
-    export = next(call for call in calls if call[:2] == ["uv", "export"])
-    assert "--frozen" in export
-    assert "pylock.toml" in export
+    exports = [call for call in calls if call[:2] == ["uv", "export"]]
+    assert all(call[call.index("--project") + 1].endswith("checkout with spaces") for call in exports)
+    assert "--frozen" in exports[0]
+    assert "pylock.toml" in exports[0]
 
 
 def test_install_existing_environment_does_not_create_one(installer):
