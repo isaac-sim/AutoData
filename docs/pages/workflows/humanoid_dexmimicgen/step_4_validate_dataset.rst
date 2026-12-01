@@ -54,6 +54,7 @@ For a dataset generated with ``--record_metric_inputs`` and ``--result_file``, r
             --result_file ./datasets/generated_dataset_dexmimicgen_g1.json \
             --source ./datasets/annotated_datasets/dataset_g1_annotated.hdf5
 
+If you generated from your own annotated dataset, set ``--source`` to that file.
 See :doc:`../../references/metrics` for what each metric means and how to gate on it.
 
 
