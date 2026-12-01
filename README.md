@@ -78,6 +78,8 @@ git lfs install
 git lfs pull
 ```
 
+Isaac Lab-Arena's own submodules use SSH URLs, so the recursive clone needs an SSH key for GitHub.
+
 #### Docker installation (recommended)
 
 This method requires [Docker](https://docs.docker.com/engine/install/), the
