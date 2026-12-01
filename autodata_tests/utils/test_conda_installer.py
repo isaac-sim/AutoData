@@ -24,7 +24,7 @@ def installer(tmp_path):
     arena = root / "submodules/IsaacLab-Arena"
     lab = arena / "submodules/IsaacLab"
     lab.mkdir(parents=True)
-    for path in (arena / "pyproject.toml", lab / "pyproject.toml"):
+    for path in (root / "uv.lock", arena / "pyproject.toml", lab / "pyproject.toml"):
         path.write_text("")
 
     commands = tmp_path / "bin"

@@ -213,6 +213,12 @@ build cuRobo) below the ``packaging`` version they declare. Both work with the l
 environment does not contain the ``isaacsim-*`` packages, so there ``uv pip check`` reports only the
 ``packaging`` discrepancies.
 
+The lock installs Pillow 13 for its security fixes. Pillow 13 rejects two operations that Pillow 12 only
+deprecated: ``Image.fromarray`` with mode ``I;16``, and saving a mode ``I`` image as PNG. Isaac Sim 6.1's
+Replicator writers still use them, for example for depth in ``KittiWriter`` and for segmentation that is not
+colorized in ``BasicWriter``, so these writers cannot save those images. AutoData's workflows do not use these
+writers.
+
 
 .. _installation-uv-curobo:
 
@@ -314,10 +320,10 @@ stack matches the lock, but ``pip check`` reports these discrepancies with the w
      - onnxruntime-gpu 1.26.0
      - CPU onnxruntime 1.26.0
 
-An environment from an earlier installer also keeps ``openpi-client``, which the lock does not include.
-For that environment, ``pip check`` also reports that ``openpi-client`` requires NumPy < 2. AutoData does
-not use ``openpi-client``. To remove it, run
-``uv pip uninstall --python "$CONDA_PREFIX/bin/python" openpi-client``.
+An environment from an earlier installer also keeps ``openpi-client`` and its dependency ``dm-tree``, which
+the lock does not include. For that environment, ``pip check`` also reports that ``openpi-client`` requires
+NumPy < 2. AutoData does not use these packages. To remove them, run
+``uv pip uninstall --python "$CONDA_PREFIX/bin/python" openpi-client dm-tree``.
 
 Keep the locked versions and use the runtime checks below. GPU ONNX inference is not provided
 by this installation; AutoData's tested GPU generation workflows use PyTorch and CUDA.
