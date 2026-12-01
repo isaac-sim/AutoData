@@ -246,11 +246,29 @@ problem.
 For a full-scale run, raise ``--generation_num_trials`` (hundreds to thousands for policy
 training) and keep ``--viz none`` — rendering slows generation considerably.
 
+To report the run's :doc:`metrics <../../references/metrics>`, add ``--record_metric_inputs`` and
+``--result_file ./datasets/generated_dataset_skillgen_franka.json`` to the generation command. Only
+a new generation run can record these inputs.
+
 Validate the generated dataset the same way as any other:
 
 .. autodata-python::
 
    scripts/validate_dataset.py ./datasets/generated_dataset_skillgen_franka.hdf5
+
+Metrics
+^^^^^^^
+
+For a dataset generated with ``--record_metric_inputs`` and ``--result_file``, report its metrics:
+
+.. autodata-python::
+
+   scripts/validate_dataset.py ./datasets/generated_dataset_skillgen_franka.hdf5 \
+       --report \
+       --result_file ./datasets/generated_dataset_skillgen_franka.json \
+       --source ./datasets/annotated_datasets/dataset_franka_skillgen_annotated.hdf5
+
+See :doc:`../../references/metrics` for what each metric means and how to gate on it.
 
 Task 2: Cube Stacking in a Bin (Environment Profile)
 ----------------------------------------------------
@@ -337,7 +355,9 @@ change:
        --viz none
 
 The generation-result JSON (``--result_file``) records the applied profile, since the output
-dataset itself only stores the base env id.
+dataset itself only stores the base env id. To report the run's
+:doc:`metrics <../../references/metrics>`, add ``--record_metric_inputs`` and
+``--result_file ./datasets/generated_dataset_skillgen_franka_bin.json``, as in Task 1.
 
 .. warning::
 

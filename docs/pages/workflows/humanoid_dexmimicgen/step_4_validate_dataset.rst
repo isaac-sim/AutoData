@@ -29,6 +29,34 @@ required fields (``actions``, ``initial_state``, ``obs``).
 For unreadable, invalid, or truncated files, see :ref:`troubleshooting-hdf5`.
 
 
+Metrics
+^^^^^^^
+
+For a dataset generated with ``--record_metric_inputs`` and ``--result_file``, report its metrics:
+
+.. tabs::
+
+   .. group-tab:: GR-1
+
+      .. autodata-python::
+
+         scripts/validate_dataset.py ./datasets/generated_dataset_dexmimicgen_gr1.hdf5 \
+            --report \
+            --result_file ./datasets/generated_dataset_dexmimicgen_gr1.json \
+            --source ./datasets/annotated_datasets/dataset_gr1_annotated.hdf5
+
+   .. group-tab:: G1
+
+      .. autodata-python::
+
+         scripts/validate_dataset.py ./datasets/generated_dataset_dexmimicgen_g1.hdf5 \
+            --report \
+            --result_file ./datasets/generated_dataset_dexmimicgen_g1.json \
+            --source ./datasets/annotated_datasets/dataset_g1_annotated.hdf5
+
+See :doc:`../../references/metrics` for what each metric means and how to gate on it.
+
+
 Visual Validation
 ^^^^^^^^^^^^^^^^^
 

@@ -35,6 +35,33 @@ Structural validation does not check rope geometry, grasp quality, or whether ac
 reproduce the original outcome. Inspect the generated motions as well.
 
 
+Metrics
+^^^^^^^
+
+For a dataset generated with ``--record_metric_inputs`` and ``--result_file``, report its metrics:
+
+.. tabs::
+
+   .. group-tab:: Newton
+
+      .. autodata-python::
+
+         scripts/validate_dataset.py ./datasets/generated_dataset_softmimicgen_franka_rope_newton.hdf5 \
+             --report \
+             --result_file ./datasets/generated_dataset_softmimicgen_franka_rope_newton.json \
+             --source ./datasets/annotated_datasets/dataset_franka_rope_newton_annotated.hdf5
+
+   .. group-tab:: PhysX
+
+      .. autodata-python::
+
+         scripts/validate_dataset.py ./datasets/generated_dataset_softmimicgen_franka_rope_physx.hdf5 \
+             --report \
+             --result_file ./datasets/generated_dataset_softmimicgen_franka_rope_physx.json
+
+See :doc:`../../references/metrics` for what each metric means and how to gate on it.
+
+
 Visual Validation
 ^^^^^^^^^^^^^^^^^
 
