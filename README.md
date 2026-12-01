@@ -69,10 +69,15 @@ Choose **one** installation method: [Docker (recommended)](#docker-installation-
 
 ### Installation
 
-Clone the repository with its nested Isaac Lab-Arena and Isaac Lab submodules, then pull the example datasets:
+Clone the repository with its nested Isaac Lab-Arena and Isaac Lab submodules, then pull the example datasets.
+Isaac Lab-Arena uses SSH URLs for its own submodules. If you do not use an SSH key with GitHub, first run
+`git config --global url."https://github.com/".insteadOf git@github.com:`. Git then uses HTTPS for every GitHub SSH
+URL, also in later `git submodule update` commands. To keep your global Git configuration unchanged, put
+`-c url."https://github.com/".insteadOf=git@github.com:` after `git` in the clone command and in each
+`git submodule update` command instead.
 
 ```bash
-git clone --recurse-submodules git@github.com:isaac-sim/AutoData.git
+git clone --recurse-submodules https://github.com/isaac-sim/AutoData.git
 cd AutoData
 git lfs install
 git lfs pull

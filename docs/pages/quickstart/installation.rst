@@ -30,7 +30,12 @@ On the host you need:
 Cloning the Repository
 ----------------------
 
-Isaac Lab and Isaac Lab-Arena are nested git submodules, so clone recursively:
+Isaac Lab and Isaac Lab-Arena are nested git submodules, so clone recursively. Isaac Lab-Arena uses SSH URLs for
+its own submodules. If you do not use an SSH key with GitHub, first run
+``git config --global url."https://github.com/".insteadOf git@github.com:``. Git then uses HTTPS for every GitHub
+SSH URL, also in later ``git submodule update`` commands. To keep your global Git configuration unchanged, put
+``-c url."https://github.com/".insteadOf=git@github.com:`` after ``git`` in the clone command and in each
+``git submodule update`` command instead.
 
 :autodata_git_clone_code_block:
 
