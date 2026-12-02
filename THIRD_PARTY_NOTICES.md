@@ -5,8 +5,25 @@ SPDX-License-Identifier: Apache-2.0
 
 # Third-Party Software Notices
 
-AutoData includes or directly depends on the following open-source software. Each entry reproduces the
-component's copyright and license notice and links to the canonical license text.
+These notices cover software used by AutoData, including build and development tools and components
+bundled by upstream packages.
+
+## AutoData v0.2 additions
+
+The versions below are from [the dependency lockfile](uv.lock) and the
+[uv version used in CI](.github/workflows/native.yml). Each local notice includes the upstream
+license text and applicable bundled-component attributions.
+
+| Component | Upstream copyright | Project license | Local license texts and notices |
+| --- | --- | --- | --- |
+| uv 0.12.21 | © 2025 Astral Software Inc. | MIT or Apache-2.0, at the user's option | [uv notices](docs/licenses/uv-notices.txt) |
+| ninja 1.13.2 (Python distribution and bundled Ninja build tool) | © 2011 Google Inc. (Ninja code). The Python distribution is maintained by Jean-Christophe Fillion-Robin at Kitware. | Apache-2.0 | [Ninja notices](docs/licenses/ninja-notices.txt) |
+| pre-commit 4.6.0 | © 2014 pre-commit dev team, Anthony Sottile and Ken Struys | MIT | [pre-commit and bundled environment tools](docs/licenses/pre-commit-notices.txt) |
+| SciPy 1.17.0 | © 2001–2002 Enthought, Inc. and 2003 SciPy Developers | BSD-3-Clause | [SciPy source and Linux wheel notices](docs/licenses/scipy-notices.txt) |
+| HiGHS 1.8.0 (bundled with SciPy) | © 2024 HiGHS | MIT | [HiGHS and its bundled libraries](docs/licenses/highs-notices.txt) |
+| Trimesh 4.11.1 | © 2023 Michael Dawson-Haggerty | MIT | [Trimesh and bundled code and schemas](docs/licenses/trimesh-notices.txt) |
+| Rtree 1.4.1 | © 2018 Sean C. Gillies, Howard Butler and contributors | MIT | [Rtree notices](docs/licenses/rtree-notices.txt) |
+| libspatialindex 2.1.0 (bundled in the Rtree Linux wheel) | © 2002–2004 Marios Hadjieleftheriou and other holders listed in the notice | MIT | [libspatialindex copyrights and license](docs/licenses/rtree-notices.txt) |
 
 ## IsaacLab-Arena
 
