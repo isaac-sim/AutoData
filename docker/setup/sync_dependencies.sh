@@ -25,4 +25,5 @@ args=(--locked)
 while read -r package; do
     args+=(--no-install-package "$package")
 done <<< "$sim_packages"
-uv sync "${args[@]}" "$@"
+# ovrtx's PyPI sdist downloads its wheel while it builds, outside uv's download retries.
+uv sync "${args[@]}" "$@" || { echo "uv sync failed with status $?; retrying once" >&2; uv sync "${args[@]}" "$@"; }

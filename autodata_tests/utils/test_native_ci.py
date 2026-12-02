@@ -44,18 +44,25 @@ def native_setup(tmp_path):
         "while not Path(os.environ['TEST_RELEASE']).exists():\n"
         "    time.sleep(0.01)\n"
         "assert (cache / 'payload').exists(), 'Active cache was evicted'\n"
+        "failure = Path(os.environ['TEST_FAIL_ONCE'])\n"
+        "if failure.exists():\n"
+        "    failure.unlink()\n"
+        "    raise SystemExit(7)\n"
         "raise SystemExit(int(os.environ.get('TEST_EXIT', '0')))\n"
     )
     uv.chmod(0o755)
     root = tmp_path / "managed cache"
     processes = []
 
-    def start(letter, *, hold=False, exit_code=0):
+    def start(letter, *, hold=False, exit_code=0, fail_once=False):
         key = f"uv0.12.21-python3.12-cuda12.8.1-8.9-{letter * 64}"
         started = tmp_path / f"started-{len(processes)}"
         release = tmp_path / f"release-{len(processes)}"
+        failure = tmp_path / f"fail-once-{len(processes)}"
         if not hold:
             release.touch()
+        if fail_once:
+            failure.touch()
         environment = os.environ.copy()
         environment.pop("UV_CACHE_DIR", None)
         process = subprocess.Popen(
@@ -68,6 +75,7 @@ def native_setup(tmp_path):
                 "NATIVE_CACHE_KEY": key,
                 "TEST_STARTED": str(started),
                 "TEST_RELEASE": str(release),
+                "TEST_FAIL_ONCE": str(failure),
                 "TEST_EXIT": str(exit_code),
             },
             start_new_session=True,
@@ -109,6 +117,12 @@ def test_interrupted_sync_keeps_fallback_and_partial_cache(native_setup, interru
     assert not (partial / ".last-success").exists()
     _, d, _, _ = start("d")
     assert set((root / "keys").iterdir()) == {b, d}
+
+
+def test_sync_retries_a_failed_attempt(native_setup):
+    _, start = native_setup
+    _, cache, _, _ = start("a", fail_once=True)
+    assert (cache / ".last-success").is_file()
 
 
 def test_concurrent_sync_protects_current_and_only_prunes_managed_keys(native_setup, tmp_path):
