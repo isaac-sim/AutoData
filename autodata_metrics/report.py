@@ -503,7 +503,7 @@ def _not_computed_because(row: Mapping[str, Any], inputs: Mapping[str, Any]) -> 
             return "needs --result_file"
         if inputs["run_id"] is None:
             return "needs --record_metric_inputs"
-        return "needs the run's attempt log" if missing == "attempts" else "needs the result file of a completed run"
+        return "needs the run's attempt log" if missing == "attempts" else "not reported in the result file"
     if missing.startswith("attempts.extras."):
         return "not reported by this algorithm"
     if missing.startswith(_METRIC_INPUT_KEYS):

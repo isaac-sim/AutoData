@@ -220,7 +220,7 @@ def test_console_summary_marks_the_gate_and_says_how_to_compute_the_rest(tmp_pat
     summary = format_report(build_report(dataset, result_file=_run(tmp_path, "run-a"), metrics=metrics))
 
     assert "needs the run's attempt log: planned" in summary
-    assert "needs the result file of a completed run: timed" in summary
+    assert "not reported in the result file: timed" in summary
     assert "result.run-b.attempts.jsonl does not exist" in summary
 
 

@@ -179,8 +179,8 @@ object-relative behaviors. Use the values as context or scoped regression diagno
 acceptance scores. Coverage requires a declared target distribution and task-relevant tolerances; these
 metrics do not use a target or identify uncovered conditions.
 
-A ``start_layout_spread`` near zero means that the objects start at the same horizontal positions, for example
-because the environment does not randomize them at reset.
+A ``start_layout_spread`` near zero means that the objects start at similar horizontal positions on average, for
+example because the environment does not randomize them at reset. A few episodes can still start far from the rest.
 
 Comparing datasets
 ~~~~~~~~~~~~~~~~~~
