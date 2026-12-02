@@ -61,6 +61,8 @@ fi
 # caches container-local; Arena uses the writable bind mount configured above.
 PYTEST_ARGS=(
     env
+    # TODO(@peterd, 2026-12-02): Remove this override once api.lightwheel.net works reliably again.
+    "LW_API_ENDPOINT=${LW_API_ENDPOINT:-https://api-dev.lightwheel.net}"
     "AUTODATA_SUBPROCESS_TIMEOUT=${SUBPROCESS_TIMEOUT}"
     "AUTODATA_BENCHMARK_DIR=${AUTODATA_BENCHMARK_DIR-}"
     "XDG_CACHE_HOME=${CONTAINER_CACHE_DIR}"

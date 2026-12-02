@@ -87,6 +87,9 @@ jobs:
           PY
 
       - name: Run correctness suites including simulator subprocesses
+        env:
+          # TODO(@peterd, 2026-12-02): Remove this override once api.lightwheel.net works reliably again.
+          LW_API_ENDPOINT: https://api-dev.lightwheel.net
         run: |
           uv run --no-sync pytest -sv --durations=20 --junitxml="${RUNNER_TEMP}/${NATIVE_TEMP_SUBDIR}/results/junit.xml" \
             autodata_tests/e2e/ autodata_tests/interfaces/ autodata_tests/core/ \
