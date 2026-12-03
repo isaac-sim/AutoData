@@ -72,11 +72,13 @@ Choose **one** installation method: [Docker (recommended)](#docker-installation-
 Clone the repository with its nested Isaac Lab-Arena and Isaac Lab submodules, then pull the example datasets:
 
 ```bash
-git clone --recurse-submodules git@github.com:isaac-sim/AutoData.git
+git clone --recurse-submodules https://github.com/isaac-sim/AutoData.git
 cd AutoData
 git lfs install
 git lfs pull
 ```
+
+Isaac Lab-Arena's own submodules use SSH URLs, so the recursive clone needs an SSH key for GitHub.
 
 #### Docker installation (recommended)
 

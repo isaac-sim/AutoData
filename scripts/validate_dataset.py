@@ -246,6 +246,7 @@ def main(argv: list[str] | None = None) -> int:
         print()
         print(format_report(report, results))
         if args.report_file:
+            os.makedirs(os.path.dirname(args.report_file) or ".", exist_ok=True)
             with open(args.report_file, "w", encoding="utf-8") as report_handle:
                 json.dump(report, report_handle, indent=2, default=_json_value)
                 report_handle.write("\n")

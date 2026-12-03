@@ -137,7 +137,9 @@ scene, and retries until it records the requested number of successful demonstra
      - Response
    * - An occasional attempt reports no collision-free path, then generation continues.
      - Yes
-     - No action is required. Monitor the overall success rate.
+     - No action is required. Monitor the overall success rate. With ``--record_metric_inputs``
+       and ``--result_file``, the :doc:`metrics report <../../references/metrics>` also shows
+       ``planning_failure_rate``.
    * - Bin stacking rejects more attempts and runs longer than plain cube stacking.
      - Yes
      - Narrow bin clearances make planning harder.
