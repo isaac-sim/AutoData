@@ -34,6 +34,8 @@ Isaac Lab and Isaac Lab-Arena are nested git submodules, so clone recursively:
 
 :autodata_git_clone_code_block:
 
+Isaac Lab-Arena's own submodules use SSH URLs, so the recursive clone needs an SSH key for GitHub.
+
 If you already cloned without ``--recurse-submodules``, run:
 
 .. code-block:: bash

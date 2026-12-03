@@ -5,6 +5,7 @@
 
 import ast
 import re
+from contextlib import suppress
 from pathlib import Path
 from textwrap import indent
 from typing import Any
@@ -120,29 +121,54 @@ class AutoDataRuntimeDirective(SphinxDirective):
         return self.parse_text_to_nodes(_runtime_tabs(docker, uv))
 
 
+def _module_constants(module: ast.Module) -> dict[str, Any]:
+    """Each module-level name that a plain assignment gives a literal value, with that value."""
+    constants = {}
+    for node in module.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            with suppress(ValueError):
+                constants[node.targets[0].id] = ast.literal_eval(node.value)
+    return constants
+
+
+def _role_as_literal(constants: dict[str, Any], match: re.Match) -> str:
+    role, target = match.group("role"), match.group("target")
+    if role == "data" and target in constants:
+        return f"``{target} = {constants[target]!r}``"
+    return f"``{target}``"
+
+
 def _declarations(app: Sphinx, decorator: str) -> list[tuple[str, dict[str, Any], str]]:
-    """Name, options and summary line of every function in ``autodata_metrics/`` registered with ``decorator``.
+    """Name, options and summary of every function in ``autodata_metrics/`` registered with ``decorator``.
 
     The declarations are parsed instead of imported, so the docs build needs none of the metrics' dependencies and
-    the tables cannot drift from the code. In the summary, Sphinx roles become literals that need no reference
-    target, and pipes are escaped so they do not read as substitutions.
+    the tables cannot drift from the code. The summary is the first paragraph of the docstring. In it, a ``:data:``
+    role that names a literal constant of the same module shows the constant's value, other Sphinx roles become
+    literals that need no reference target, and pipes are escaped so they do not read as substitutions.
     """
     found = []
     for path in sorted((Path(app.confdir).parent / "autodata_metrics").glob("*.py")):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        module = ast.parse(path.read_text(encoding="utf-8"))
+        constants = _module_constants(module)
+        for node in ast.walk(module):
             if not isinstance(node, ast.FunctionDef):
                 continue
             for call in node.decorator_list:
                 if isinstance(call, ast.Call) and getattr(call.func, "id", None) == decorator:
                     options = {keyword.arg: ast.literal_eval(keyword.value) for keyword in call.keywords}
-                    summary = (ast.get_docstring(node) or "").split("\n")[0]
-                    summary = re.sub(r":\w+:`~?([^`]+)`", r"``\1``", summary).replace("|", "\\|")
+                    summary = " ".join((ast.get_docstring(node) or "").split("\n\n")[0].split())
+                    summary = re.sub(
+                        r":(?P<role>\w+):`~?(?P<target>[^`]+)`",
+                        lambda match: _role_as_literal(constants, match),
+                        summary,
+                    ).replace("|", "\\|")
                     found.append((ast.literal_eval(call.args[0]), options, summary))
     return found
 
 
-def _list_table(widths: str, header: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
-    lines = [".. list-table::", "   :header-rows: 1", f"   :widths: {widths}", ""]
+def _list_table(widths: str, header: tuple[str, ...], rows: list[tuple[str, ...]], css_class: str = "") -> str:
+    lines = [".. list-table::", "   :header-rows: 1", f"   :widths: {widths}"]
+    lines += [f"   :class: {css_class}", ""] if css_class else [""]
     lines += ["   * - " + "\n     - ".join(row) for row in [header, *rows]]
     return "\n".join(lines) + "\n"
 
@@ -156,12 +182,13 @@ def autodata_metrics_table(app: Sphinx, _: Any, source: list[str]) -> None:
             f"``{name}``",
             options["area"],
             options["unit"].replace("|", "\\|"),
-            ", ".join(f"``{key}``" for key in options.get("requires", ())) or "none",
             summary,
+            ", ".join(f"``{key}``" for key in options.get("requires", ())) or "none",
         )
         for name, options, summary in sorted(_declarations(app, "metric"), key=lambda item: (item[1]["area"], item[0]))
     ]
-    table = _list_table("20 12 14 26 28", ("Metric", "Area", "Unit", "Requires", "Definition"), rows)
+    header = ("Metric", "Area", "Unit", "Definition", "Requires")
+    table = _list_table("20 12 14 28 26", header, rows, css_class="autodata-metrics")
     source[0] = source[0].replace(":autodata_metrics_table:", table)
 
 

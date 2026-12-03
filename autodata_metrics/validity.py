@@ -85,8 +85,9 @@ def _rotation_errors(poses: np.ndarray) -> np.ndarray:
 
 @check("valid_rotations")
 def valid_rotations(episode: Episode, ev: Evidence) -> str | None:
-    """Fails an episode with an observed pose rotation that is not a proper rotation, a root quaternion that is not
-    unit, or a pose array not shaped ``(steps, 4, 4)`` or ``(steps, 7)``.
+    """Fails an episode with an observed pose array not shaped ``(steps, 4, 4)`` or a root pose array not shaped
+    ``(steps, 7)``. Also fails an episode with an observed pose rotation that is not proper, or a root quaternion
+    that is not unit, by more than :data:`ROTATION_TOLERANCE`.
 
     Both tests hold for either quaternion order, so the check needs no convention.
     """
@@ -147,7 +148,7 @@ def one_frame_per_step(episode: Episode, ev: Evidence) -> str | None:
 
 @check("no_black_frames", group="image")
 def no_black_frames(episode: Episode, ev: Evidence) -> str | None:
-    """Fails an episode with a camera frame whose mean pixel value is below :data:`BLACK_FRAME_MEAN`."""
+    """Fails an episode with a camera frame whose mean pixel value, from 0 to 255, is below :data:`BLACK_FRAME_MEAN`."""
     for path, dataset in _image_streams(episode, ev).items():
         for start in range(0, len(dataset), FRAME_CHUNK):
             means = dataset[start : start + FRAME_CHUNK].mean(axis=(1, 2, 3))
@@ -158,7 +159,7 @@ def no_black_frames(episode: Episode, ev: Evidence) -> str | None:
 
 @check("no_frozen_frames", group="image", requires=["env_args.sim_args.dt", "env_args.sim_args.decimation"])
 def no_frozen_frames(episode: Episode, ev: Evidence) -> str | None:
-    """Fails an episode whose camera repeats one frame for :data:`FROZEN_SECONDS`; needs the recorded control step."""
+    """Fails an episode whose camera repeats one frame for :data:`FROZEN_SECONDS` seconds; needs the control step."""
     streams = _image_streams(episode, ev)
     step = ev.env_args["sim_args"]["dt"] * ev.env_args["sim_args"]["decimation"]
     frozen_frames = max(2, math.ceil(FROZEN_SECONDS / step))
@@ -344,7 +345,7 @@ def motion_smoothness(ev: Evidence) -> Value:
     baseline=True,
 )
 def joint_limit_ratio(ev: Evidence) -> Value:
-    """Share of episodes that reach ``NEAR_LIMIT`` of a datasheet velocity or acceleration limit."""
+    """Share of episodes in which a joint reaches :data:`NEAR_LIMIT` of its datasheet limit, for each kind of limit."""
     joints, datasheet = ev.entry["joints"], ev.entry.get("hardware_limits", {})
     limits = {kind: _datasheet(joints["names"], datasheet.get(kind, {})) for kind in ("velocity", "acceleration")}
     limits = {kind: limit for kind, limit in limits.items() if np.isfinite(limit).any()}

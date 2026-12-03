@@ -2,9 +2,10 @@ Step 3: Generate the Dataset
 ----------------------------
 
 With annotated source demonstrations in hand, DexMimicGen can synthesize new ones. For each attempt,
-the scene is randomized, a source segment is selected per arm for each subtask, and each arm's
-end-effector trajectory is transformed to the new object poses and replayed. By default both arms
-reuse the source demonstration chosen by the first arm, keeping their motions mutually consistent.
+the environment resets the scene and applies any reset randomization that it defines. Then a source
+segment is selected per arm for each subtask, and each arm's end-effector trajectory is transformed
+to the current object poses and replayed. By default both arms reuse the source demonstration chosen
+by the first arm, keeping their motions mutually consistent.
 
 .. list-table::
    :widths: 50 50
@@ -69,8 +70,9 @@ Start with a small run in a Kit window (``--viz kit``) to sanity-check the setup
             --input_file ./datasets/annotated_datasets/dataset_g1_annotated.hdf5 \
             --output_file ./datasets/generated_dataset_dexmimicgen_g1_small.hdf5
 
-You will see the humanoid repeatedly attempt the task under new object placements. Failed attempts
-are normal and are not exported.
+You will see the humanoid repeatedly attempt the task. At each reset, the GR-1 environment moves the
+object by up to 1 cm along each horizontal axis. The G1 environment does not move it, so every G1
+attempt starts from the same object pose. Failed attempts are normal and are not exported.
 
 While it runs, the console reports the number of source episodes loaded into the pool and a running
 tally after every attempt to generate a new demonstration:
@@ -131,6 +133,11 @@ For dataset-scale generation, run headless (``--viz none``) with parallel enviro
             --output_file ./datasets/generated_dataset_dexmimicgen_g1.hdf5
 
 Progress is printed after every attempt (successful demonstrations, attempts, and the running success rate).
+
+To report the run's :doc:`metrics <../../references/metrics>` in the next step, add
+``--record_metric_inputs`` and ``--result_file ./datasets/generated_dataset_dexmimicgen_gr1.json``
+(GR-1) or ``--result_file ./datasets/generated_dataset_dexmimicgen_g1.json`` (G1). Only a new
+generation run can record these inputs.
 
 .. note::
 

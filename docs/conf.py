@@ -103,8 +103,8 @@ linkcheck_ignore: list[str] = []
 
 autodata_docs_config = {
     "released": released,
-    "internal_git_url": "git@github.com:isaac-sim/AutoData.git",
-    "external_git_url": "UNDECIDED",
+    "internal_git_url": "https://github.com/isaac-sim/AutoData.git",
+    "external_git_url": "https://github.com/isaac-sim/AutoData.git",
     "internal_code_link_base_url": "https://github.com/isaac-sim/AutoData/blob/main",
-    "external_code_link_base_url": "UNDECIDED",
+    "external_code_link_base_url": "https://github.com/isaac-sim/AutoData/blob/main",
 }
