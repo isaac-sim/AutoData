@@ -17,7 +17,7 @@ Isaac Lab or Isaac Lab-Arena revisions.
    * - Area
      - Supported or required configuration
    * - Host operating system
-     - Linux x86_64; Ubuntu 22.04, 24.04, or 26.04
+     - Linux x86_64; Ubuntu 22.04 or 24.04
    * - GPU
      - NVIDIA RTX GPU with RT cores and at least 16 GB VRAM.
        See `Isaac Sim requirements
@@ -46,7 +46,7 @@ Isaac Lab or Isaac Lab-Arena revisions.
    * - Isaac Lab
      - 3.0.0 at commit ``91a0906f93802eb859192dcb0bca879f891e92d6``
    * - Isaac Lab-Arena
-     - 0.3.1 at commit ``c7edf3a9d5d8276565208f72422f8f8a0806d6cf``; Arena's package metadata reports 0.3.0
+     - 0.3.1 at commit ``c7edf3a9d5d8276565208f72422f8f8a0806d6cf``
    * - Python and PyTorch
      - Python 3.12 and PyTorch 2.11.0 with CUDA 12.8
    * - NumPy, Warp, and Newton

@@ -36,7 +36,7 @@ Key features:
 Known limitations:
 
 - **Platform support:** AutoData supports Linux x86_64 systems with an NVIDIA RTX GPU on Ubuntu
-  22.04, 24.04, or 26.04. See the :doc:`support matrix <../quickstart/support_matrix>` for the
+  22.04 or 24.04. See the :doc:`support matrix <../quickstart/support_matrix>` for the
   complete hardware and software requirements.
 - **Newton object types:** Only rigid, articulated, and deformable objects accessed through Isaac
   Lab are supported. Generation algorithms depend on the Isaac Lab APIs for these types, so other
@@ -44,8 +44,8 @@ Known limitations:
 
 Upgrade notes:
 
-This checkout pins Arena v0.3.1 at ``c7edf3a9d5d8276565208f72422f8f8a0806d6cf`` (Arena's package
-metadata reports 0.3.0) and its nested Isaac Lab commit ``91a0906f93802eb859192dcb0bca879f891e92d6``,
+This checkout pins Arena v0.3.1 at ``c7edf3a9d5d8276565208f72422f8f8a0806d6cf`` and its nested
+Isaac Lab commit ``91a0906f93802eb859192dcb0bca879f891e92d6``,
 with Isaac Sim 6.1.0 Docker images. See the
 :doc:`support matrix <../quickstart/support_matrix>` for the complete version set.
 
