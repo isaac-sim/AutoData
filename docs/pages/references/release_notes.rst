@@ -1,16 +1,57 @@
 Release Notes
 =============
 
-Arena 0.3 / Isaac Lab 3.0 Upgrade
------------------------------------
+v0.2.0
+------
 
-This checkout pins Arena 0.3.0 at ``c7edf3a9d5d8276565208f72422f8f8a0806d6cf`` and its nested
-Isaac Lab commit ``91a0906f93802eb859192dcb0bca879f891e92d6``,
+AutoData v0.2.0 scales robot-learning data through simulation. This release extends AutoData with
+algorithms for deformable objects and collision-aware multi-arm automated data generation.
+
+Key features:
+
+- **Newton support:** AutoData now runs on Isaac Lab-Arena v0.3.1 and Isaac Lab 3.0 with Newton
+  physics. Existing Newton environments, including their robot, scene, physics, task configuration,
+  and selected Newton solver, can be reused for amplification without Newton-specific integration
+  work. Rigid, articulated, and deformable objects are supported through Isaac Lab, including solver
+  coupling for deformable and rigid scenes. See the
+  :doc:`compatibility matrix <../quickstart/compatibility_matrix>` for the combinations validated on
+  Newton.
+- **SoftMimicGen for deformable manipulation:** A new generation algorithm expands a small set of
+  demonstrations involving deformable objects into diverse datasets. It includes built-in
+  deformable-registration and spline-fitting utilities, and an example workflow for Newton and PhysX,
+  with a pre-annotated dataset for each physics engine.
+- **ScheduleGen for multi-arm manipulation:** A new algorithm generates coordinated multi-arm
+  demonstrations. It handles motion planning and skill scheduling, keeps the demonstrated contact
+  skills, replans the connecting motions, and satisfies task constraints. It also avoids collisions
+  between arms and between arms and objects. ScheduleGen includes humanoid sphere decomposition and
+  cuRobo configuration generation, a path builder that plans complete arm paths before scheduling,
+  and an example bimanual GR1T2 nut-pouring workflow on Newton and PhysX.
+- **Dataset quality reporting:** ``scripts/validate_dataset.py --report`` reports validity and
+  diversity metrics for generated datasets. They include episode data-correctness checks,
+  image-stream checks, final task success rate, tracking error, action saturation, start-layout
+  spread, and the share of episodes near joint velocity and acceleration limits. See :doc:`metrics`.
+- **uv support:** AutoData now supports native installation and development with ``uv``, in
+  addition to the existing Docker workflow.
+
+Known limitations:
+
+- **Platform support:** AutoData supports Linux x86_64 systems with an NVIDIA RTX GPU. It is
+  validated on Ubuntu 24.04. See the :doc:`support matrix <../quickstart/support_matrix>` for the
+  complete hardware and software requirements.
+- **Newton object types:** Only rigid, articulated, and deformable objects accessed through Isaac
+  Lab are supported. Generation algorithms depend on the Isaac Lab APIs for these types, so other
+  object types are not supported automatically.
+
+Upgrade notes:
+
+This checkout pins Arena v0.3.1 at ``c7edf3a9d5d8276565208f72422f8f8a0806d6cf`` (Arena's package
+metadata reports 0.3.0) and its nested Isaac Lab commit ``91a0906f93802eb859192dcb0bca879f891e92d6``,
 with Isaac Sim 6.1.0 Docker images. See the
 :doc:`support matrix <../quickstart/support_matrix>` for the complete version set.
 
-* Workflow commands, environment profiles, and source dataset metadata use Lab's
-  ``IsaacContrib-*`` task names directly.
+* Workflow commands, environment profiles, and source dataset metadata for Isaac Lab tasks use Lab's
+  ``IsaacContrib-*`` task names directly. For example, ``Isaac-Stack-Cube-Franka-IK-Rel-v0`` is now
+  ``IsaacContrib-Stack-Cube-Franka-IK-Rel``.
 * Generation and annotation default to state observations. Use AutoData's ``--enable_cameras``
   option to include a task's configured image observations.
 * Annotation signal lengths now match action lengths. Generation and annotation preserve nonzero
@@ -21,15 +62,16 @@ with Isaac Sim 6.1.0 Docker images. See the
 * The conda installer uses the Sim 6.1.0.0, Lab, Arena, and PyTorch packages from the repository's
   ``uv.lock``, supports named environments with ``-n``, and includes AutoData's test tools. It checks
   prerequisites before creating an environment and refuses to replace an existing environment with ``-c``.
-  It no longer installs Arena's ``openpi-client``.
 * ``uv.lock`` updates certifi, Pillow, PyJWT, and other packages to fix published security
   vulnerabilities. Docker, native uv, and conda installations get the same versions; the copies that Isaac Sim
   bundles in its own extensions do not change. ``pip check`` reports the versions that differ from Isaac Sim's
   declared requirements, and Pillow 13 stops some Isaac Sim Replicator writers from saving depth and
   segmentation images; see :doc:`../quickstart/installation`.
 
-Rebuild the Docker image when upgrading, or rerun ``./conda_installer.sh -i -n <environment-name>``
-for a Python 3.12 conda environment. See :doc:`../quickstart/installation` for both setup paths.
+When you upgrade, run ``git submodule update --init --recursive``. Then rebuild the Docker image with
+``./docker/run_docker.sh -r`` (``-c -r`` for the cuRobo image), or rerun
+``./conda_installer.sh -i -n <environment-name>`` for a Python 3.12 conda environment. See
+:doc:`../quickstart/installation` for each setup method.
 
 v0.1.0
 ------

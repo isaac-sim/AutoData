@@ -5,7 +5,7 @@
 Support Matrix
 ==============
 
-This matrix describes the supported AutoData v0.1.0 stack. Upstream projects may support
+This matrix describes the supported AutoData v0.2.0 stack. Upstream projects may support
 additional platforms, but configurations outside this matrix are not validated by AutoData. Use
 the recursively pinned submodules from the AutoData repository instead of independently selecting
 Isaac Lab or Isaac Lab-Arena revisions.
@@ -46,7 +46,7 @@ Isaac Lab or Isaac Lab-Arena revisions.
    * - Isaac Lab
      - 3.0.0 at commit ``91a0906f93802eb859192dcb0bca879f891e92d6``
    * - Isaac Lab-Arena
-     - 0.3.0 at commit ``c7edf3a9d5d8276565208f72422f8f8a0806d6cf``
+     - 0.3.1 at commit ``c7edf3a9d5d8276565208f72422f8f8a0806d6cf``; Arena's package metadata reports 0.3.0
    * - Python and PyTorch
      - Python 3.12 and PyTorch 2.11.0 with CUDA 12.8
    * - NumPy, Warp, and Newton
@@ -54,5 +54,5 @@ Isaac Lab or Isaac Lab-Arena revisions.
        :autodata_code_link:`<uv.lock>`
    * - Git and Git LFS
      - Git with recursive submodule support and Git LFS
-   * - cuRobo and SkillGen
+   * - cuRobo, SkillGen, and ScheduleGen
      - Optional; cuRobo commit ``ebb71702f3f70e767f40fd8e050674af0288abe8`` and CUDA Toolkit 12.8

@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](https://github.com/isaac-sim/AutoData)
 [![Isaac Sim](https://img.shields.io/badge/Isaac%20Sim-6.1.0-silver.svg)](https://docs.isaacsim.omniverse.nvidia.com/latest/index.html)
 [![Isaac Lab](https://img.shields.io/badge/Isaac%20Lab-3.0.0-silver.svg)](https://github.com/isaac-sim/IsaacLab)
-[![Isaac Lab-Arena](https://img.shields.io/badge/Isaac%20Lab--Arena-0.3.0-silver.svg)](https://github.com/isaac-sim/IsaacLab-Arena)
+[![Isaac Lab-Arena](https://img.shields.io/badge/Isaac%20Lab--Arena-0.3.1-silver.svg)](https://github.com/isaac-sim/IsaacLab-Arena)
 [![Python](https://img.shields.io/badge/python-%E2%89%A53.12-blue.svg)](https://docs.python.org/3/whatsnew/3.12.html)
 [![Linux](https://img.shields.io/badge/platform-linux--64-orange.svg)](https://www.linux.org/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-yellow.svg)](LICENSE.md)
@@ -111,9 +111,9 @@ For cuRobo/SkillGen and additional native prerequisites, see the
 
 #### Updating an existing checkout
 
-This checkout uses Isaac Sim 6.1.0, Arena 0.3.0 at commit
-`c7edf3a9d5d8276565208f72422f8f8a0806d6cf`, and its nested Isaac Lab at commit
-`91a0906f93802eb859192dcb0bca879f891e92d6`. After updating the checkout, run
+This checkout uses Isaac Sim 6.1.0, Arena 0.3.1 at commit
+`c7edf3a9d5d8276565208f72422f8f8a0806d6cf` (Arena's package metadata reports 0.3.0),
+and its nested Isaac Lab at commit `91a0906f93802eb859192dcb0bca879f891e92d6`. After updating the checkout, run
 `git submodule update --init --recursive`, then update only your chosen runtime:
 
 - **Docker:** exit the development container, then rebuild on the host with `./docker/run_docker.sh -r`, or
