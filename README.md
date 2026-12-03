@@ -4,7 +4,7 @@
 
 ### Scalable Robot Demonstration Generation for Robot Learning
 
-[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](https://github.com/isaac-sim/AutoData)
+[![Version](https://img.shields.io/badge/version-0.2.0-blue.svg)](https://github.com/isaac-sim/AutoData)
 [![Isaac Sim](https://img.shields.io/badge/Isaac%20Sim-6.1.0-silver.svg)](https://docs.isaacsim.omniverse.nvidia.com/latest/index.html)
 [![Isaac Lab](https://img.shields.io/badge/Isaac%20Lab-3.0.0-silver.svg)](https://github.com/isaac-sim/IsaacLab)
 [![Isaac Lab-Arena](https://img.shields.io/badge/Isaac%20Lab--Arena-0.3.1-silver.svg)](https://github.com/isaac-sim/IsaacLab-Arena)

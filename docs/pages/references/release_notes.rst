@@ -9,11 +9,11 @@ algorithms for deformable objects and collision-aware multi-arm automated data g
 
 Key features:
 
-- **Newton support:** AutoData now runs on Isaac Lab-Arena v0.3.1 and Isaac Lab 3.0 with Newton
-  physics. Existing Newton environments, including their robot, scene, physics, task configuration,
-  and selected Newton solver, can be reused for amplification without Newton-specific integration
-  work. Rigid, articulated, and deformable objects are supported through Isaac Lab, including solver
-  coupling for deformable and rigid scenes. See the
+- **Newton support:** AutoData now runs on Isaac Sim 6.1, Isaac Lab-Arena v0.3.1, and Isaac Lab 3.0
+  with Newton physics. Existing Newton environments, including their robot, scene, physics, task
+  configuration, and selected Newton solver, can be reused for amplification without Newton-specific
+  integration work. Rigid, articulated, and deformable objects are supported through Isaac Lab,
+  including solver coupling for deformable and rigid scenes. See the
   :doc:`compatibility matrix <../quickstart/compatibility_matrix>` for the combinations validated on
   Newton.
 - **SoftMimicGen for deformable manipulation:** A new generation algorithm expands a small set of
@@ -35,8 +35,8 @@ Key features:
 
 Known limitations:
 
-- **Platform support:** AutoData supports Linux x86_64 systems with an NVIDIA RTX GPU. It is
-  validated on Ubuntu 24.04. See the :doc:`support matrix <../quickstart/support_matrix>` for the
+- **Platform support:** AutoData supports Linux x86_64 systems with an NVIDIA RTX GPU on Ubuntu
+  22.04, 24.04, or 26.04. See the :doc:`support matrix <../quickstart/support_matrix>` for the
   complete hardware and software requirements.
 - **Newton object types:** Only rigid, articulated, and deformable objects accessed through Isaac
   Lab are supported. Generation algorithms depend on the Isaac Lab APIs for these types, so other

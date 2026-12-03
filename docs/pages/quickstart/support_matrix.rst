@@ -17,7 +17,7 @@ Isaac Lab or Isaac Lab-Arena revisions.
    * - Area
      - Supported or required configuration
    * - Host operating system
-     - Linux x86_64; Ubuntu 22.04 or 24.04
+     - Linux x86_64; Ubuntu 22.04, 24.04, or 26.04
    * - GPU
      - NVIDIA RTX GPU with RT cores and at least 16 GB VRAM.
        See `Isaac Sim requirements
