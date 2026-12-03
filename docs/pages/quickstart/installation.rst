@@ -175,9 +175,9 @@ Optional Native uv Installation
 
 AutoData is a `uv <https://docs.astral.sh/uv/>`__ project. ``uv sync`` installs Isaac Sim **6.1.0.0** (the pip
 version of Sim 6.1.0), PyTorch **2.11.0+cu128**, Isaac Lab, Arena, and AutoData with its test tools into ``.venv``
-at the repository root. Docker uses the same lockfile in its container environment. The repository's
-``uv.lock`` keeps Arena's locked version of every package they share. Lab, Arena, and AutoData are editable
-installations from the checkout, and uv provides Python 3.12.
+at the repository root. Docker and the conda installer use the same lockfile. The repository's ``uv.lock`` keeps
+Arena's locked version of each package that they share, except for the security updates that AutoData adds.
+Lab, Arena, and AutoData are editable installations from the checkout, and uv provides Python 3.12.
 
 The uv installation supports Linux x86_64. On the host, install
 `uv <https://docs.astral.sh/uv/getting-started/installation/>`__ **0.12.21 or newer**, Git, CMake, and a C++
@@ -207,10 +207,17 @@ Docker-only ``/workspaces/autodata`` path. After updating the checkout and its s
 Review and accept the Isaac Sim EULA on first launch. For unattended launches after accepting it, set
 the two variables shown above.
 
-For both Docker and native uv, ``uv pip check`` reports the discrepancies listed for the conda installation
-below, except ``openpi-client``, which these environments do not install. Arena's ``packaging`` override also
-leaves ``virtualenv`` (used by ``pre-commit``) and ``vcs-versioning`` (used to build cuRobo) below the
-``packaging`` version they declare. Both work with the locked version.
+For native uv, ``uv pip check`` reports the discrepancies listed for the conda installation below. The
+``packaging`` override also leaves ``virtualenv`` (used by ``pre-commit``) and ``vcs-versioning`` (used to
+build cuRobo) below the ``packaging`` version they declare. Both work with the locked version. The Docker
+environment does not contain the ``isaacsim-*`` packages, so there ``uv pip check`` reports only the
+``packaging`` discrepancies.
+
+The lock installs Pillow 13 for its security fixes. Pillow 13 rejects two operations that Pillow 12 only
+deprecated: ``Image.fromarray`` with mode ``I;16``, and saving a mode ``I`` image as PNG. Isaac Sim 6.1's
+Replicator writers still use them, for example for depth in ``KittiWriter`` and for segmentation that is not
+colorized in ``BasicWriter``, so these writers cannot save those images. AutoData's workflows do not use these
+writers.
 
 
 .. _installation-uv-curobo:
@@ -243,7 +250,7 @@ Optional Conda Installation
 
 The :autodata_code_link:`<conda_installer.sh>` installer supports Linux x86_64 and Python 3.12.
 It installs Isaac Sim **6.1.0.0** (the pip version of Sim 6.1.0), PyTorch **2.11.0+cu128**,
-Isaac Lab, and Arena from the pinned Arena ``uv.lock``, then installs AutoData with its test tools.
+Isaac Lab, and Arena from the repository's ``uv.lock``, then installs AutoData with its test tools.
 Lab and Arena are editable installations from the nested submodules.
 
 On the host, install `conda <https://docs.conda.io/projects/conda/en/latest/user-guide/install/index.html>`_
@@ -277,37 +284,46 @@ After updating the checkout and its submodules, rerun ``-i`` with the same envir
 Use a fresh shell if the old environment has Isaac Sim binary-install activation hooks; this
 installer uses pip-distributed Sim and does not configure a downloaded Sim binary.
 
-The installer exports Arena's lockfile to ``.cache/conda-installer/pylock.toml``. This preserves
+The installer exports the repository's ``uv.lock`` to ``.cache/conda-installer/pylock.toml``. This preserves
 the pinned wheel URLs and hashes, including CUDA-enabled PyTorch, without rewriting the submodules.
 It retains unrelated installed packages and checks the locked stack again after installing AutoData.
 The generated ``.cache/conda-installer/runtime-constraints.txt`` pins the locked dependencies for
 later optional installations, including cuRobo. Rerun the installer to refresh both exports after
-an Arena update.
-Arena's lock includes upstream dependency overrides. The installed stack matches that lock, but
-``pip check`` still reports these five discrepancies with wheel metadata:
+you update the checkout.
+The lock overrides some upstream requirements. Some of these overrides are security updates. The installed
+stack matches the lock, but ``pip check`` reports these discrepancies with the wheel metadata:
 
-.. list-table:: Upstream package metadata versus the Arena lock
+.. list-table:: Upstream package metadata versus the AutoData lock
    :widths: 30 35 35
    :header-rows: 1
 
    * - Package
      - Declared requirement
      - Locked installation
-   * - ``openpi-client``
-     - NumPy < 2
-     - NumPy 2.3.1
    * - ``isaacsim-core``
      - Newton 1.5.0
      - Newton 1.5.2
+   * - ``isaacsim-core``
+     - azure-identity 1.13.0, oauthlib 3.2.2, filelock 3.25.2, and fsspec 2026.2.0
+     - Security updates: azure-identity 1.16.1, oauthlib 4.0.1, filelock 4.2.12, and fsspec 2026.6.0
    * - ``isaacsim-kernel``
      - websockets < 15
      - websockets 16.1.1
+   * - ``isaacsim-kernel``
+     - aiohttp 3.14.1, yarl 1.18.3, idna 3.10, urllib3 2.7.0, requests 2.32.3, asteval 1.0.6, and Pillow < 13
+     - Security updates: aiohttp 3.14.5, yarl 1.25.1, idna 3.15, urllib3 2.8.0, requests 2.33.1, asteval 1.0.10,
+       and Pillow 13.0.0
    * - ``ovphysx``
      - packaging < 24
      - packaging 26.0
    * - ``isaacsim-robot``
      - onnxruntime-gpu 1.26.0
      - CPU onnxruntime 1.26.0
+
+An environment from an earlier installer also keeps ``openpi-client`` and its dependency ``dm-tree``, which
+the lock does not include. For that environment, ``pip check`` also reports that ``openpi-client`` requires
+NumPy < 2. AutoData does not use these packages. To remove them, run
+``uv pip uninstall --python "$CONDA_PREFIX/bin/python" openpi-client dm-tree``.
 
 Keep the locked versions and use the runtime checks below. GPU ONNX inference is not provided
 by this installation; AutoData's tested GPU generation workflows use PyTorch and CUDA.
