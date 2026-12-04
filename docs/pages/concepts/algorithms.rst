@@ -33,6 +33,10 @@ reference objects and multiple arms are handled.
      - 1 or 2
      - Interpolation
      - Thin-plate-spline warping for deformable objects.
+   * - ``schedulegen``
+     - Any
+     - Motion planning
+     - Plans and schedules the whole episode across arms; requires start signals.
 
 MimicGen
 --------
@@ -99,6 +103,17 @@ abandoned and counted as a failure.
 
 See the :doc:`SkillGen workflow <../workflows/skillgen/index>` and
 :doc:`../advanced/motion_planners`.
+
+ScheduleGen
+-----------
+
+ScheduleGen extends SkillGen's skill-and-transit model to multiple arms. Instead of planning
+one subtask at a time, it builds collision-checked paths for the whole episode and then
+schedules when each arm moves, so arms can work in parallel while respecting task order.
+Like SkillGen, it requires cuRobo and source demonstrations annotated with start signals;
+pass the planning-groups YAML with ``--robot_planning``.
+
+See the :doc:`ScheduleGen workflow <../workflows/schedulegen/index>`.
 
 
 Source Demonstration Selection Strategies
