@@ -107,11 +107,10 @@ See the :doc:`SkillGen workflow <../workflows/skillgen/index>` and
 ScheduleGen
 -----------
 
-ScheduleGen extends SkillGen's skill-and-transit model to multiple arms. Instead of planning
-one subtask at a time, it builds collision-checked paths for the whole episode and then
-schedules when each arm moves, so arms can work in parallel while respecting task order.
-Like SkillGen, it requires cuRobo and source demonstrations annotated with start signals;
-pass the planning-groups YAML with ``--robot_planning``.
+ScheduleGen (`arXiv 2610.39429 <https://arxiv.org/abs/2610.39429>`_) is an integrated planning
+and scheduling algorithm for multi-arm demonstration generation. Where other generators ignore
+multi-arm constraints, it plans each arm's motions and schedules when each arm moves, so arms
+can work in parallel without unsafe interactions.
 
 See the :doc:`ScheduleGen workflow <../workflows/schedulegen/index>`.
 
