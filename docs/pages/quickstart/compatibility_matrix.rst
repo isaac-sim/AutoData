@@ -54,18 +54,28 @@ system, and the pinned Isaac Sim, Isaac Lab, and Isaac Lab-Arena versions, see t
      - ✓
      - —
      - :doc:`Fourier GR-1 and Unitree G1 pick-and-place <../workflows/humanoid_dexmimicgen/index>`
+   * -
+     - Absolute pose
+     - ScheduleGen
+     - Yes [#planning]_
+     - Rigid
+     - ✓
+     - ✓ [#mjwarp]_
+     - :doc:`GR1T2 nut pouring <../workflows/schedulegen/index>`
 
 ✓ supported, with a shipped example · — not validated
 
 .. [#actions] The example's embodiment adapter sends end-effector pose actions. A robot that takes other actions,
    such as joint positions, needs a new :doc:`embodiment adapter <../concepts/embodiments>` that converts between
    pose targets and those actions.
-.. [#planning] SkillGen plans collision-aware transit between skills with cuRobo, an
-   :doc:`optional installation <installation>`. Planner settings ship for the Franka; other robots need their
-   own.
+.. [#planning] SkillGen and ScheduleGen plan collision-aware transits between skills with cuRobo, an
+   :doc:`optional installation <installation>`. Planner settings ship for the Franka (SkillGen) and the
+   fixed-waist GR1T2 (ScheduleGen); other robots need their own.
 .. [#deformable] Record, annotate, generate, and replay with the same deformable asset and physics engine.
 .. [#newton] Newton simulates the robot with MuJoCo Warp and the deformable object with VBD (Vertex Block
    Descent), and couples the two solvers.
+.. [#mjwarp] Newton simulates the robot and the rigid objects with MuJoCo Warp, with task-specific hand and
+   contact settings.
 
 AutoData runs in Isaac Lab manager-based environments, including Isaac Lab-Arena environments. Isaac Lab
 direct-workflow environments are not supported.

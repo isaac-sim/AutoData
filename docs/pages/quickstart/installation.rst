@@ -11,7 +11,7 @@ Choose **one** installation method before running its setup commands:
 Complete the common prerequisites and cloning steps below, then follow only your chosen method's section.
 The optional conda installation is described separately.
 
-This checkout uses Isaac Sim 6.1.0, Isaac Lab 3.0.0, and Arena 0.3.0.
+This checkout uses Isaac Sim 6.1.0, Isaac Lab 3.0.0, and Arena 0.3.1.
 
 Before installing, review the :doc:`support_matrix` for the complete supported software stack,
 hardware requirements, optional cuRobo and XR dependencies, and resource guidance.
