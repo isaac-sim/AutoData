@@ -11,8 +11,8 @@ import json
 import os
 import shutil
 import subprocess
-import tempfile
 import time
+import uuid
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -129,19 +129,19 @@ def write_generation_result(
         assert len(attempts) == stats["num_attempts"], "Attempt records must match num_attempts."
         result["attempts"] = [dict(attempt) for attempt in attempts]
 
-    file_descriptor, temporary_file_name = tempfile.mkstemp(
-        prefix=f".{result_path.name}.", suffix=".tmp", dir=result_path.parent, text=True
-    )
+    # The result follows the umask, like the dataset and the attempt log, so that other users can read it.
+    temporary_path = result_path.with_name(f".{result_path.name}.{uuid.uuid4().hex}.tmp")
+    file_descriptor = os.open(temporary_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
     try:
         with os.fdopen(file_descriptor, "w", encoding="utf-8") as result_handle:
             json.dump(result, result_handle, indent=2, sort_keys=True)
             result_handle.write("\n")
             result_handle.flush()
             os.fsync(result_handle.fileno())
-        os.replace(temporary_file_name, result_path)
+        os.replace(temporary_path, result_path)
     finally:
         with contextlib.suppress(FileNotFoundError):
-            os.unlink(temporary_file_name)
+            os.unlink(temporary_path)
 
 
 def attempts_file_for(result_file: str, run_id: str) -> str:

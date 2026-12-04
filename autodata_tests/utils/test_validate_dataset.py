@@ -44,9 +44,12 @@ def test_main_returns_zero_for_valid_dataset(tmp_path: Path) -> None:
 
     dataset_path = tmp_path / "valid.hdf5"
     _create_dataset(dataset_path)
+    report_file = tmp_path / "reports" / "report.json"
 
     assert validate_dataset.main([str(dataset_path)]) == 0
     assert validate_dataset.main([str(dataset_path), "--report"]) == 0
+    assert validate_dataset.main([str(dataset_path), "--report", "--report_file", str(report_file)]) == 0
+    assert report_file.is_file()
 
 
 def test_main_returns_nonzero_for_invalid_dataset_by_default(tmp_path: Path) -> None:

@@ -136,6 +136,12 @@ and observed throughput. Deformable simulation and camera recording can be expen
 To generate state-only datasets, omit ``--enable_cameras``. ``--viz none`` alone does not
 disable image recording.
 
+To report the run's :doc:`metrics <../../references/metrics>` in the next step, add
+``--record_metric_inputs`` and
+``--result_file ./datasets/generated_dataset_softmimicgen_franka_rope_newton.json`` (Newton) or
+``--result_file ./datasets/generated_dataset_softmimicgen_franka_rope_physx.json`` (PhysX). Only a
+new generation run can record these inputs.
+
 
 Key Parameters
 ^^^^^^^^^^^^^^

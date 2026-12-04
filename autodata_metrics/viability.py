@@ -104,7 +104,7 @@ def demos_per_gpu_hour(ev: Evidence) -> Value:
     version=2,
 )
 def time_to_dataset(ev: Evidence) -> Value:
-    """Wall time of the automated steps, each process timed from its start: annotating the source and generating.
+    """Wall time of generating and, when ``--source`` records it, of annotating the source, each timed from its start.
 
     Annotation that was manual, or recorded without its mode, is reported in ``uncounted_annotation_s`` instead.
     """

@@ -173,7 +173,6 @@ def _export_benchmark_files(source_dir: str, name: str) -> None:
     for file_name in os.listdir(source_dir):
         path = os.path.join(source_dir, file_name)
         if os.path.isfile(path) and not file_name.endswith(".hdf5"):
-            # copyfile, not copy2: the result file is written 0600, and another user may upload the copy.
             shutil.copyfile(path, os.path.join(export_dir, file_name))
 
 
