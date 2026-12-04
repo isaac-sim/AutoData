@@ -48,7 +48,7 @@ Four pieces cooperate to generate data:
 * **Generation algorithms** — MimicGen (single-arm), DexMimicGen (multi-arm), SkillGen (motion-planned transit),
   SoftMimicGen (deformable objects), and ScheduleGen (scheduled multi-arm skills).
   See :doc:`pages/concepts/algorithms`.
-  All five plug into one data generator — see :doc:`pages/concepts/data_generator`.
+  All algorithms plug into one data generator — see :doc:`pages/concepts/data_generator`.
 
 .. figure:: images/System_Architecture.svg
    :width: 100%
