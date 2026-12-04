@@ -107,7 +107,7 @@ See the :doc:`SkillGen workflow <../workflows/skillgen/index>` and
 ScheduleGen
 -----------
 
-ScheduleGen (`arXiv 2610.39429 <https://arxiv.org/abs/2610.39429>`_) is an integrated planning
+ScheduleGen (`Jawale et al., 2026 <https://arxiv.org/abs/2610.39429>`_) is an integrated planning
 and scheduling algorithm for multi-arm demonstration generation. Where other generators ignore
 multi-arm constraints, it plans each arm's motions and schedules when each arm moves, so arms
 can work in parallel without unsafe interactions.
