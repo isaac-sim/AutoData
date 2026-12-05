@@ -4,10 +4,10 @@
 
 ### Scalable Robot Demonstration Generation for Robot Learning
 
-[![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](https://github.com/isaac-sim/AutoData)
+[![Version](https://img.shields.io/badge/version-0.2.0-blue.svg)](https://github.com/isaac-sim/AutoData)
 [![Isaac Sim](https://img.shields.io/badge/Isaac%20Sim-6.1.0-silver.svg)](https://docs.isaacsim.omniverse.nvidia.com/latest/index.html)
 [![Isaac Lab](https://img.shields.io/badge/Isaac%20Lab-3.0.0-silver.svg)](https://github.com/isaac-sim/IsaacLab)
-[![Isaac Lab-Arena](https://img.shields.io/badge/Isaac%20Lab--Arena-0.3.0-silver.svg)](https://github.com/isaac-sim/IsaacLab-Arena)
+[![Isaac Lab-Arena](https://img.shields.io/badge/Isaac%20Lab--Arena-0.3.1-silver.svg)](https://github.com/isaac-sim/IsaacLab-Arena)
 [![Python](https://img.shields.io/badge/python-%E2%89%A53.12-blue.svg)](https://docs.python.org/3/whatsnew/3.12.html)
 [![Linux](https://img.shields.io/badge/platform-linux--64-orange.svg)](https://www.linux.org/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-yellow.svg)](LICENSE.md)
@@ -58,27 +58,35 @@ the amount of manual collection needed to produce datasets for policy training.
 
 ## Quick Start
 
+Choose **one** installation method: [Docker (recommended)](#docker-installation-recommended) or
+[native uv](#native-uv-installation). Both start with the shared prerequisites and clone steps below.
+
 ### Prerequisites
 
 - Linux with an NVIDIA GPU and driver that meet the
   [Isaac Sim requirements](https://docs.isaacsim.omniverse.nvidia.com/latest/installation/requirements.html)
-- [Docker](https://docs.docker.com/engine/install/) and the
-  [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
 - Git and [Git LFS](https://git-lfs.com/)
-- An [NGC](https://catalog.ngc.nvidia.com/) account for the Isaac Sim container image
 
 ### Installation
 
 Clone the repository with its nested Isaac Lab-Arena and Isaac Lab submodules, then pull the example datasets:
 
 ```bash
-git clone --recurse-submodules git@github.com:isaac-sim/AutoData.git
+git clone --recurse-submodules https://github.com/isaac-sim/AutoData.git
 cd AutoData
 git lfs install
 git lfs pull
 ```
 
-Log in to NGC and launch the development container:
+Isaac Lab-Arena's own submodules use SSH URLs, so the recursive clone needs an SSH key for GitHub.
+
+#### Docker installation (recommended)
+
+This method requires [Docker](https://docs.docker.com/engine/install/), the
+[NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html),
+and an [NGC](https://catalog.ngc.nvidia.com/) account for the Isaac Sim container image.
+
+From the repository root **on the host**, outside any container, log in to NGC and launch the development container:
 
 ```bash
 docker login nvcr.io
@@ -87,25 +95,50 @@ docker login nvcr.io
 
 The first launch builds the development image and opens a shell in the repository at
 `/workspaces/autodata`. Subsequent launches reuse the image. Use `./docker/run_docker.sh -c` to include cuRobo
-for SkillGen workflows.
+for SkillGen workflows. Docker reuses the base image's Isaac Sim; other dependencies use the same repository
+`uv.lock` as the native installation.
+
+#### Native uv installation
+
+This method does **not** require Docker. On Linux x86_64, install
+[uv](https://docs.astral.sh/uv/getting-started/installation/) **0.12.21 or newer**, CMake, and a C++ compiler.
+From the repository root **on the host**, install the locked environment:
+
+```bash
+uv sync --locked
+```
+
+For cuRobo/SkillGen and additional native prerequisites, see the
+[native uv installation guide](https://isaac-sim.github.io/AutoData/main/pages/quickstart/installation.html?autodata-runtime=uv#optional-native-uv-installation).
+
+#### Updating an existing checkout
 
 This checkout uses Isaac Sim 6.1.0, Arena 0.3.1 at commit
-`481f5ae5f19df7bc5d24a17240fc0d96ac81eaf7`, and its nested Isaac Lab at commit
-`28a386f063e41c04c07f50e63eefb83fd8408fbe` (v3.0.0-EA plus 3 commits). After updating an existing clone, run
-`git submodule update --init --recursive` and rebuild with `./docker/run_docker.sh -c -r`.
+`c7edf3a9d5d8276565208f72422f8f8a0806d6cf`, and its nested Isaac Lab at commit
+`91a0906f93802eb859192dcb0bca879f891e92d6`. After updating the checkout, run
+`git submodule update --init --recursive`, then update only your chosen runtime:
+
+- **Docker:** exit the development container, then rebuild on the host with `./docker/run_docker.sh -r`, or
+  `./docker/run_docker.sh -c -r` for SkillGen.
+- **Native uv:** run `uv sync --locked`; include `--group curobo` if you use SkillGen.
+  SkillGen users must [rebuild cuRobo](https://isaac-sim.github.io/AutoData/main/pages/quickstart/installation.html?autodata-runtime=uv#installation-uv-curobo)
+  after changing their GPU or the locked PyTorch version.
+
 Commands, environment profiles, and source dataset metadata use Lab 3.0's `IsaacContrib-*`
 task names directly. For example, Franka recording uses
 `--task IsaacContrib-Stack-Cube-Franka-IK-Rel`.
 
-Docker is recommended. For a native Python 3.12 environment, the updated
-`./conda_installer.sh -c -i` installs the Sim/Lab stack from Arena's lockfile; see the
-[installation guide](https://isaac-sim.github.io/AutoData/main/pages/quickstart/installation.html#optional-conda-installation).
-Additional container options are described in the
-[installation guide](https://isaac-sim.github.io/AutoData/main/pages/quickstart/installation.html).
+The [installation guide](https://isaac-sim.github.io/AutoData/main/pages/quickstart/installation.html) also covers
+additional container options and the optional
+[conda installation](https://isaac-sim.github.io/AutoData/main/pages/quickstart/installation.html#optional-conda-installation).
 
 ### Generate Your First Dataset
 
-Inside the container, generate ten Franka cube-stacking demonstrations from the pre-annotated dataset:
+Generate ten Franka cube-stacking demonstrations from the pre-annotated dataset. Expand the commands for
+**your chosen runtime** and run them from the repository root.
+
+<details>
+<summary>Docker — inside the development container</summary>
 
 ```bash
 python scripts/generate_dataset.py \
@@ -120,14 +153,41 @@ python scripts/generate_dataset.py \
     --output_file ./datasets/generated_dataset_franka_quickstart.hdf5
 ```
 
-Validate the generated dataset:
+Validate the generated dataset in the same container:
 
 ```bash
 python scripts/validate_dataset.py ./datasets/generated_dataset_franka_quickstart.hdf5
 ```
 
-See [Your First Data Generation](https://isaac-sim.github.io/AutoData/main/pages/quickstart/first_data_generation.html)
-for an explanation of each step and instructions for replaying the result.
+[Continue with the Docker quickstart and replay instructions](https://isaac-sim.github.io/AutoData/main/pages/quickstart/first_data_generation.html?autodata-runtime=docker).
+
+</details>
+
+<details>
+<summary>Native uv — on the host</summary>
+
+```bash
+uv run --locked python scripts/generate_dataset.py \
+    --viz kit \
+    --env_name IsaacContrib-Stack-Cube-Franka-IK-Rel \
+    --alg mimicgen \
+    --generation_num_trials 10 \
+    --num_envs 10 \
+    --task_descriptor autodata_examples/tasks/franka_cube_stack.yaml \
+    --embodiment autodata_examples/embodiments/franka_ik_rel.yaml \
+    --input_file ./datasets/annotated_datasets/dataset_franka_annotated.hdf5 \
+    --output_file ./datasets/generated_dataset_franka_quickstart.hdf5
+```
+
+Validate the generated dataset on the host:
+
+```bash
+uv run --locked python scripts/validate_dataset.py ./datasets/generated_dataset_franka_quickstart.hdf5
+```
+
+[Continue with the native uv quickstart and replay instructions](https://isaac-sim.github.io/AutoData/main/pages/quickstart/first_data_generation.html?autodata-runtime=uv).
+
+</details>
 
 ## Example Workflows
 

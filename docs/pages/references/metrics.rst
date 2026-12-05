@@ -3,44 +3,59 @@ Metrics
 
 ``scripts/validate_dataset.py --report`` computes the metrics of a dataset and, given its result
 file, of the generation run that produced it. Metrics are computed from recorded files and need no
-simulator. Generate, annotate or retarget with ``--record_metric_inputs`` to record what they read;
-without it, most metrics report that their inputs are missing.
+simulator. Generate, annotate or retarget with ``--record_metric_inputs`` to record what they read, and
+generate with ``--result_file`` to record the run. Without them, most metrics report that their inputs are
+missing, and only making the dataset again records them.
 
-.. code-block:: bash
+.. autodata-runtime::
 
-   python scripts/validate_dataset.py datasets/generated.hdf5 --report \
+.. autodata-python::
+
+   scripts/validate_dataset.py datasets/generated.hdf5 --report \
        --result_file datasets/generated.json \
        --source datasets/annotated_datasets/dataset_franka_annotated.hdf5 \
+       --gate datasets/gate.yaml \
        --report_file datasets/generated_report.json
 
-The command prints a summary; ``--report_file`` writes the full report, with every detail, as JSON.
+The command prints a summary; ``--report_file`` writes the full report as JSON, including inputs, checks,
+warnings and metric results.
 
 .. code-block:: text
 
-   AutoData metrics · gr1.hdf5 · run e79e37b1 · source dataset_gr1_annotated.hdf5
-   6/6 episodes valid · 7 computed · 3 not computed · gate failed on 2 of 4
+   AutoData metrics · generated.hdf5 · run cc273b3f · source dataset_franka_annotated.hdf5
+   20/20 episodes valid · 11 computed · 5 not computed · gate failed on 1 of 2
 
-                                         Value   Source  Based on
+                                        Value   Source  Based on
    VALIDITY
-   ✗ action_rotation_error          p95 0.0345  3.58e-7  1,612 poses
-   ✓ correctness_pass_rate                100%           6 episodes
-   ✓ final_success_rate                   100%           6 episodes
-     image_stream_pass_rate               100%           6 episodes
+     action_rotation_error        p95 8.34e-7  4.77e-7  4,803 poses
+     action_saturation                  4.06%       0%  4,803 steps
+   ✓ correctness_pass_rate               100%           20 episodes
+     final_success_rate                   95%           20 episodes
+     joint_limit_ratio           velocity 40%      10%  20 episodes
+     motion_smoothness           p95 142 m/s³  40 m/s³  4,743 poses
+   DIVERSITY
+     start_layout_spread               217 mm   222 mm  20 episodes
+     workspace_spread                 46.9 mm  44.7 mm  20 episodes
    VIABILITY
-     demos_per_gpu_hour       65.8 demos/GPU-h           6 demos
-   ✗ generation_success_rate             21.4%           28 attempts · 95% CI 10.2–39.5%
-     time_to_dataset                6 min 11 s           1 run
+     demos_per_gpu_hour       863 demos/GPU-h           20 demos
+   ✗ generation_success_rate              40%           50 attempts · 95% CI 27.6–53.8%
+     time_to_dataset                    105 s           1 run
 
    NOT COMPUTED
      not reported by this algorithm: planning_failure_rate, planning_time
+     no camera streams: image_stream_pass_rate
+     no pose action is recorded as absolute: tracking_error
      needs a --source annotated with --record_metric_inputs: annotation_pass_rate
 
 - The second line is the verdict: valid episodes, how many metrics were computed, and, with ``--gate``,
   the gate, whose metrics are marked ✓ or ✗.
-- **Value** is the metric's value; a metric with percentiles shows the one a gate checks by default.
-  **Source** is the same metric on the ``--source`` dataset's valid episodes. **Based on** is the sample
-  count, with a rate's 95% interval and, when some checks did not apply, how many checks a pass rate rests
-  on.
+- **Value** is the metric's value. A metric with several entries, such as the ``p50`` and ``p95``
+  percentiles of ``motion_smoothness`` or the ``velocity`` and ``acceleration`` shares of
+  ``joint_limit_ratio``, shows its primary entry, which a gate checks by default. The ✓ or ✗ mark gives the
+  result for the entry that the gate checks. The JSON report gives every entry. **Source** is the same metric
+  on the ``--source`` dataset's valid episodes. **Based on** is the sample count, with the 95% interval of a
+  metric that has one, such as ``generation_success_rate``, and, when some checks did not apply, how many
+  checks a pass rate rests on.
 - **Not computed** groups the metrics that do not apply by what would make them apply. A metric that
   fails is listed under **Errors**; the other metrics are still computed.
 
@@ -49,6 +64,24 @@ earlier result of an interrupted rerun, is set aside with a warning, and the run
 attempt log. The report refuses a dataset, result file and attempt log whose episode, attempt or success
 counts disagree, as they do after datasets are merged. When the result file records the run's source, the
 report also refuses a different ``--source``; without that record, the source is not verified.
+
+The report reads the attempt log from the directory of the result file, by the name that the result file
+records, or as ``<result_file stem>.<run_id>.attempts.jsonl`` when the result file is missing or comes from
+another run. To report a run on another computer, copy the dataset, its result file and its attempt log, and
+keep the result file and the attempt log together. Without the attempt log, the report warns that the log
+does not exist, and ``generation_success_rate`` and the planning metrics are not computed.
+
+Without the simulation environment
+----------------------------------
+
+The report needs only Python 3.12 with h5py, NumPy and PyYAML, and the ``scripts``, ``autodata_metrics`` and
+``autodata_utils`` folders of an AutoData clone. A clone without submodules is enough. Run this command from
+the repository root. It does not use or change the repository's uv environment.
+
+.. code-block:: bash
+
+   PYTHONPATH=. uv run --isolated --no-project --python 3.12 --with h5py --with numpy --with pyyaml \
+       python scripts/validate_dataset.py datasets/generated.hdf5 --report --result_file datasets/generated.json
 
 What the report trusts
 ----------------------
@@ -63,12 +96,13 @@ it is created: a malformed one makes that metric an error, and the other metrics
 Gating
 ------
 
-``--gate`` reads metric bounds from YAML and makes the command fail when one is violated:
+``--gate`` reads metric bounds from YAML and makes the command fail when one is violated.
+The example report uses these bounds in ``datasets/gate.yaml``:
 
 .. code-block:: yaml
 
-   generation_success_rate: {min: 0.3, version: 1}
-   planning_time: {max: 5.0, key: p95}
+   correctness_pass_rate: {min: 1.0, version: 1}
+   generation_success_rate: {min: 0.5, version: 1}
 
 A gated metric also violates the gate if it is not applicable, fails, or reports a different
 ``version``. A gate entry may set ``min``, ``max``, ``key`` and ``version``; any other field, or a bound
@@ -87,6 +121,82 @@ Built-in metrics
 ----------------
 
 :autodata_metrics_table:
+
+``joint_limit_ratio`` counts an episode when a joint reaches ``NEAR_LIMIT`` times its datasheet limit at a
+recorded step. It reads ``states/articulation/<asset>/joint_velocity``, and the acceleration is the change of
+velocity between two recorded steps, divided by the control step (``dt`` × ``decimation``). The metric has one
+entry for each kind of limit that the embodiment gives, ``velocity`` and ``acceleration``. The summary shows
+``velocity`` when the embodiment gives it, and a gate without ``key`` checks it. Set ``key: acceleration`` to
+gate the other entry.
+
+``generation_success_rate`` and ``planning_failure_rate`` are stop-corrected. When generation reaches its
+target, it cancels the attempts that are still running, and the attempt log does not record them. Longer
+attempts are more likely to be canceled, so a rate over the logged attempts can be biased. A stop-corrected
+rate counts only the attempts that started before the earliest time at which an environment finished its last
+logged attempt. Thus, it can count fewer attempts than ``num_attempts`` in the result file. The correction
+applies when the result file gives the number of environments and every environment logged at least three
+attempts. Otherwise, the rates count every logged attempt. In the JSON report, ``details.stop_corrected``
+tells whether the correction applied.
+
+``time_to_dataset`` counts the annotation only when ``--source`` was annotated with
+``--record_metric_inputs``, and the shipped annotated datasets do not record it. For a manual annotation, it
+adds only the setup time of the annotation process, and ``details.uncounted_annotation_s`` gives the
+annotation time. With a source that does not record its annotation, the value is the setup time and the
+generation time of ``generate_dataset.py``, and the setup time includes the start of the simulator.
+``demos_per_gpu_hour`` divides the exported demonstrations by the generation time in GPU-hours,
+without setup. A run that finds a CUDA GPU counts one GPU, also when physics runs on the CPU
+(``--device cpu``).
+
+Diversity metrics
+-----------------
+
+The diversity metrics are supporting dispersion diagnostics. They describe variation within the recorded
+positions, not coverage of a target distribution, object-relative behavioral novelty or policy learning value.
+Each averages a distance over pairs of episodes, so it needs at least two:
+
+- ``start_layout_spread`` [mm]: how far apart two episodes' starting scenes are. Each object's horizontal
+  start distance is combined with the others' as a root-sum-square, so an object that never moves adds nothing
+  and one that moves more adds more. Robots count by their root, deformable objects by their nodes' centroid.
+- ``workspace_spread`` [mm]: how far one episode's hands pass from where the other's went. A hand is each
+  recorded end effector, followed by the origin of its frame as the embodiment records it (a whole-body
+  controller records its hands relative to the robot's body), from the episode's first recorded step. Its
+  path, sampled every 2.5 mm between recorded steps, keeps one point per 5 mm cell, so retracing a path adds
+  nothing; the mean distance from one path's kept points to the other's nearest kept points is averaged over
+  the two directions, then over hands. Beyond 63 episodes, it measures 2,000 pairs drawn with a fixed seed
+  among the episodes it reads.
+
+An average over pairs estimates how different two demonstrations from the same producer are, so it does not
+grow with the number of episodes. The spreads read episodes in a ranking by a digest of each episode's actions
+and how many earlier episodes repeat them, at most the first 1,000, so the order of episodes in the file does
+not matter unless two episodes repeat each other's actions exactly.
+
+Interpreting spread
+~~~~~~~~~~~~~~~~~~~
+
+A larger spread is not necessarily better. Two distant groups of demonstrations can have a large spread
+while leaving a gap between them. Moving objects can widen hand workspaces without adding new
+object-relative behaviors. Use the values as context or scoped regression diagnostics, not as data-quality
+acceptance scores. Coverage requires a declared target distribution and task-relevant tolerances; these
+metrics do not use a target or identify uncovered conditions.
+
+A ``start_layout_spread`` near zero means that the objects start at similar horizontal positions on average, for
+example because the environment does not randomize them at reset. A few episodes can still start far from the rest.
+
+Comparing datasets
+~~~~~~~~~~~~~~~~~~
+
+Two spreads compare only on the same task and scene objects, and two workspaces only with the same hands
+recorded in the same frames. Each metric's details list the reported dataset's objects or hands.
+The Source column contains only the baseline value, without its breakdown or reason for being unavailable.
+
+On the Franka stack's test datasets and runs, moving a hand's frame between its MimicGen and SkillGen
+frames, 10.34 cm along the gripper, moved the workspace by up to 3.3%. Moving it the same distance across
+the gripper changed the workspace by up to 42.2%. Workspace values assume each path starts at its
+episode's first recorded step, the reset pose. On the test datasets and
+generated runs, leaving that step out moved them by up to 7.1%, and halving the recording rate moved them by
+under 1%, except for the GR1 pick-and-place seeds and run and the fridge seeds, which it made not applicable.
+A hand that moves far between recorded steps blurs its path, so the workspace is not applicable when any hand
+moves more than 8 cm in one recorded step.
 
 Adding a metric
 ---------------

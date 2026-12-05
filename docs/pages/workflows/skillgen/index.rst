@@ -97,8 +97,10 @@ Preflight
 ---------
 
 Before annotating or generating, complete the :doc:`Franka SkillGen preflight <preflight>`. It
-consolidates the cuRobo image and GPU checks, source dataset and Nucleus dependencies, a
+consolidates the cuRobo runtime and GPU checks, source dataset and Nucleus dependencies, a
 one-demonstration smoke test, expected planning failures, and runtime and VRAM guidance.
+
+Run the commands below from the repository root in that cuRobo-enabled runtime.
 
 The Task Descriptor for SkillGen
 --------------------------------
@@ -125,9 +127,9 @@ everything between a termination and the next start becomes plannable transit.
 Annotation is manual: each episode replays in a Kit window, and you mark signals with
 the keyboard.
 
-.. code-block:: bash
+.. autodata-python::
 
-   python scripts/annotate_demos.py \
+   scripts/annotate_demos.py \
        --env_name IsaacContrib-Stack-Cube-Franka-IK-Rel \
        --viz kit \
        --task_descriptor autodata_examples/tasks/franka_cube_stack_skillgen.yaml \
@@ -222,9 +224,9 @@ dedicated task.
 
 Start small to verify the setup, using the pre-annotated source dataset:
 
-.. code-block:: bash
+.. autodata-python::
 
-   python scripts/generate_dataset.py \
+   scripts/generate_dataset.py \
        --env_name IsaacContrib-Stack-Cube-Franka-IK-Rel \
        --alg skillgen \
        --task_descriptor autodata_examples/tasks/franka_cube_stack_skillgen.yaml \
@@ -244,11 +246,30 @@ problem.
 For a full-scale run, raise ``--generation_num_trials`` (hundreds to thousands for policy
 training) and keep ``--viz none`` — rendering slows generation considerably.
 
+To report the run's :doc:`metrics <../../references/metrics>`, add ``--record_metric_inputs`` and
+``--result_file ./datasets/generated_dataset_skillgen_franka.json`` to the generation command. Only
+a new generation run can record these inputs.
+
 Validate the generated dataset the same way as any other:
 
-.. code-block:: bash
+.. autodata-python::
 
-   python scripts/validate_dataset.py ./datasets/generated_dataset_skillgen_franka.hdf5
+   scripts/validate_dataset.py ./datasets/generated_dataset_skillgen_franka.hdf5
+
+Metrics
+^^^^^^^
+
+For a dataset generated with ``--record_metric_inputs`` and ``--result_file``, report its metrics:
+
+.. autodata-python::
+
+   scripts/validate_dataset.py ./datasets/generated_dataset_skillgen_franka.hdf5 \
+       --report \
+       --result_file ./datasets/generated_dataset_skillgen_franka.json \
+       --source ./datasets/annotated_datasets/dataset_franka_skillgen_annotated.hdf5
+
+If you generated from your own annotated dataset, set ``--source`` to that file.
+See :doc:`../../references/metrics` for what each metric means and how to gate on it.
 
 Task 2: Cube Stacking in a Bin (Environment Profile)
 ----------------------------------------------------
@@ -320,9 +341,9 @@ Generating the bin dataset
 Note the reused annotated dataset — only the descriptor and the ``--env_profile`` flag
 change:
 
-.. code-block:: bash
+.. autodata-python::
 
-   python scripts/generate_dataset.py \
+   scripts/generate_dataset.py \
        --env_name IsaacContrib-Stack-Cube-Franka-IK-Rel \
        --alg skillgen \
        --task_descriptor autodata_examples/tasks/franka_bin_stack_skillgen.yaml \
@@ -335,7 +356,9 @@ change:
        --viz none
 
 The generation-result JSON (``--result_file``) records the applied profile, since the output
-dataset itself only stores the base env id.
+dataset itself only stores the base env id. To report the run's
+:doc:`metrics <../../references/metrics>`, add ``--record_metric_inputs`` and
+``--result_file ./datasets/generated_dataset_skillgen_franka_bin.json``, as in Task 1.
 
 .. warning::
 

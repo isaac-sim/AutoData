@@ -1,6 +1,8 @@
 Step 4: Validate the Generated Dataset
 --------------------------------------
 
+Run these commands from the repository root in the runtime used for generation.
+
 Structural Validation
 ^^^^^^^^^^^^^^^^^^^^^
 
@@ -10,21 +12,50 @@ Check the generated HDF5 for structural problems and summarize its contents:
 
    .. group-tab:: GR-1
 
-      .. code-block:: bash
+      .. autodata-python::
 
-         python scripts/validate_dataset.py ./datasets/generated_dataset_dexmimicgen_gr1.hdf5
+         scripts/validate_dataset.py ./datasets/generated_dataset_dexmimicgen_gr1.hdf5
 
    .. group-tab:: G1
 
-      .. code-block:: bash
+      .. autodata-python::
 
-         python scripts/validate_dataset.py ./datasets/generated_dataset_dexmimicgen_g1.hdf5
+         scripts/validate_dataset.py ./datasets/generated_dataset_dexmimicgen_g1.hdf5
 
 The validator prints one summary row per file (episode count, the env id recorded in the file's
 metadata, and the simulation args) followed by per-file issues. Every episode is checked for the
 required fields (``actions``, ``initial_state``, ``obs``).
 
 For unreadable, invalid, or truncated files, see :ref:`troubleshooting-hdf5`.
+
+
+Metrics
+^^^^^^^
+
+For a dataset generated with ``--record_metric_inputs`` and ``--result_file``, report its metrics:
+
+.. tabs::
+
+   .. group-tab:: GR-1
+
+      .. autodata-python::
+
+         scripts/validate_dataset.py ./datasets/generated_dataset_dexmimicgen_gr1.hdf5 \
+            --report \
+            --result_file ./datasets/generated_dataset_dexmimicgen_gr1.json \
+            --source ./datasets/annotated_datasets/dataset_gr1_annotated.hdf5
+
+   .. group-tab:: G1
+
+      .. autodata-python::
+
+         scripts/validate_dataset.py ./datasets/generated_dataset_dexmimicgen_g1.hdf5 \
+            --report \
+            --result_file ./datasets/generated_dataset_dexmimicgen_g1.json \
+            --source ./datasets/annotated_datasets/dataset_g1_annotated.hdf5
+
+If you generated from your own annotated dataset, set ``--source`` to that file.
+See :doc:`../../references/metrics` for what each metric means and how to gate on it.
 
 
 Visual Validation
@@ -37,9 +68,9 @@ tool. CPU simulation matches how the humanoid demonstrations were recorded:
 
    .. group-tab:: GR-1
 
-      .. code-block:: bash
+      .. autodata-python::
 
-         python submodules/IsaacLab-Arena/submodules/IsaacLab/scripts/tools/replay_demos.py \
+         submodules/IsaacLab-Arena/submodules/IsaacLab/scripts/tools/replay_demos.py \
             --task IsaacContrib-PickPlace-GR1T2-Abs \
             --viz kit \
             --device cpu \
@@ -47,9 +78,9 @@ tool. CPU simulation matches how the humanoid demonstrations were recorded:
 
    .. group-tab:: G1
 
-      .. code-block:: bash
+      .. autodata-python::
 
-         python submodules/IsaacLab-Arena/submodules/IsaacLab/scripts/tools/replay_demos.py \
+         submodules/IsaacLab-Arena/submodules/IsaacLab/scripts/tools/replay_demos.py \
             --task IsaacContrib-PickPlace-Locomanipulation-G1-Abs \
             --viz kit \
             --device cpu \

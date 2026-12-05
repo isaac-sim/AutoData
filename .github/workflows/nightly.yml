@@ -31,6 +31,7 @@ jobs:
       FORCE_REBUILD: "true"
       PYTEST_MARK: ""
       AUTODATA_RESULTS_DIR: test-results
+      AUTODATA_BENCHMARK_DIR: test-results/benchmarks
 
     steps:
       # Self-hosted runners persist the workspace; clear prior results so an early
@@ -81,6 +82,11 @@ jobs:
           path: test-results/
           if-no-files-found: warn
           retention-days: 30
+
+  test_native:
+    name: Native uv install (GPU)
+    if: github.event_name != 'push' || !startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/native.yml
 
   publish_docs:
     name: Publish docs (GitHub Pages)

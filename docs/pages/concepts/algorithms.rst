@@ -33,6 +33,10 @@ reference objects and multiple arms are handled.
      - 1 or 2
      - Interpolation
      - Thin-plate-spline warping for deformable objects.
+   * - ``schedulegen``
+     - Any
+     - Motion planning
+     - Plans and schedules the whole episode across arms; requires start signals.
 
 MimicGen
 --------
@@ -99,6 +103,16 @@ abandoned and counted as a failure.
 
 See the :doc:`SkillGen workflow <../workflows/skillgen/index>` and
 :doc:`../advanced/motion_planners`.
+
+ScheduleGen
+-----------
+
+ScheduleGen (`Jawale et al., 2026 <https://arxiv.org/abs/2610.39429>`_) is an integrated planning
+and scheduling algorithm for multi-arm demonstration generation. Where other generators ignore
+multi-arm constraints, it plans each arm's motions and schedules when each arm moves, so arms
+can work in parallel without unsafe interactions.
+
+See the :doc:`ScheduleGen workflow <../workflows/schedulegen/index>`.
 
 
 Source Demonstration Selection Strategies

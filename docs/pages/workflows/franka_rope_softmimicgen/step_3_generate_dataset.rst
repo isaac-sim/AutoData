@@ -40,15 +40,17 @@ Use the source dataset that matches your physics backend:
 Small-Scale Generation
 ^^^^^^^^^^^^^^^^^^^^^^
 
+.. autodata-runtime::
+
 Start with two parallel environments in a Kit window to inspect the generated motions:
 
 .. tabs::
 
    .. group-tab:: Newton
 
-      .. code-block:: bash
+      .. autodata-python::
 
-         python scripts/generate_dataset.py \
+         scripts/generate_dataset.py \
              --env_name Isaac-Rope-Franka-Arena-IK-Rel-v0 \
              --presets newton \
              --viz kit \
@@ -64,9 +66,9 @@ Start with two parallel environments in a Kit window to inspect the generated mo
 
    .. group-tab:: PhysX
 
-      .. code-block:: bash
+      .. autodata-python::
 
-         python scripts/generate_dataset.py \
+         scripts/generate_dataset.py \
              --env_name Isaac-Rope-Franka-Arena-IK-Rel-v0 \
              --presets physx \
              --viz kit \
@@ -97,9 +99,9 @@ and observed throughput. Deformable simulation and camera recording can be expen
 
    .. group-tab:: Newton
 
-      .. code-block:: bash
+      .. autodata-python::
 
-         python scripts/generate_dataset.py \
+         scripts/generate_dataset.py \
              --env_name Isaac-Rope-Franka-Arena-IK-Rel-v0 \
              --presets newton \
              --viz none \
@@ -115,9 +117,9 @@ and observed throughput. Deformable simulation and camera recording can be expen
 
    .. group-tab:: PhysX
 
-      .. code-block:: bash
+      .. autodata-python::
 
-         python scripts/generate_dataset.py \
+         scripts/generate_dataset.py \
              --env_name Isaac-Rope-Franka-Arena-IK-Rel-v0 \
              --presets physx \
              --viz none \
@@ -133,6 +135,12 @@ and observed throughput. Deformable simulation and camera recording can be expen
 
 To generate state-only datasets, omit ``--enable_cameras``. ``--viz none`` alone does not
 disable image recording.
+
+To report the run's :doc:`metrics <../../references/metrics>` in the next step, add
+``--record_metric_inputs`` and
+``--result_file ./datasets/generated_dataset_softmimicgen_franka_rope_newton.json`` (Newton) or
+``--result_file ./datasets/generated_dataset_softmimicgen_franka_rope_physx.json`` (PhysX). Only a
+new generation run can record these inputs.
 
 
 Key Parameters

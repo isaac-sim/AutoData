@@ -1,19 +1,19 @@
 # Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Small source-read macros for the AutoData docs.
-
-Mirrors the Arena docs tooling (``isaaclab_arena_doc_tools``): text substitutions applied to every
-RST page before parsing, so recurring snippets (docker commands, code links, clone URLs) are defined
-in one place and can switch between internal/external targets on release.
-"""
+"""Reusable commands, runtime tabs and source-derived tables for the AutoData docs."""
 
 import ast
 import re
+from contextlib import suppress
 from pathlib import Path
+from textwrap import indent
 from typing import Any
 
+from docutils import nodes
+from docutils.parsers.rst import directives
 from sphinx.application import Sphinx
+from sphinx.util.docutils import SphinxDirective
 
 
 def autodata_git_clone_code_block(app: Sphinx, _: Any, source: list[str]) -> None:
@@ -71,29 +71,104 @@ def docker_run_command_replacer(app: Sphinx, _: Any, source: list[str]) -> None:
     source[0] = re.sub(r":docker_run_curobo:", curobo_replacer, source[0])
 
 
+def _runtime_tabs(docker: str, uv: str) -> str:
+    parts = [".. tab-set::\n   :sync-group: autodata-runtime\n"]
+    for label, key, content in (("Docker", "docker", docker), ("Native uv", "uv", uv)):
+        parts.append(f"   .. tab-item:: {label}\n      :sync: {key}\n\n{indent(content, '      ')}\n")
+    return "\n".join(parts)
+
+
+def _shell_block(command: str) -> str:
+    return f".. code-block:: bash\n\n{indent(command, '   ')}"
+
+
+class AutoDataPythonDirective(SphinxDirective):
+    """Render one Python invocation's arguments for Docker and native uv."""
+
+    has_content = True
+    option_spec = {"no-sync": directives.flag}
+
+    def run(self) -> list[nodes.Node]:
+        self.assert_has_content()
+        arguments = "\n".join(self.content)
+        uv_mode = "--no-sync" if "no-sync" in self.options else "--locked"
+        return self.parse_text_to_nodes(
+            _runtime_tabs(_shell_block(f"python {arguments}"), _shell_block(f"uv run {uv_mode} python {arguments}"))
+        )
+
+
+class AutoDataRuntimeDirective(SphinxDirective):
+    """Show where workflow commands run for each installation method."""
+
+    option_spec = {"curobo": directives.flag}
+
+    def run(self) -> list[nodes.Node]:
+        curobo = "curobo" in self.options
+        container = "the cuRobo container" if curobo else "a development container"
+        docker = (
+            f"If you are not already in {container}, run this from the repository root in a terminal on the host, "
+            "outside any container:\n\n"
+            + _shell_block("./docker/run_docker.sh" + (" -c" if curobo else ""))
+            + "\n\nIf the container is already running, this opens another shell in it. "
+            "Continue inside the container at ``/workspaces/autodata``."
+        )
+        installation = "installation-uv-curobo" if curobo else "installation-uv"
+        label = "uv environment with cuRobo" if curobo else "uv environment"
+        uv = (
+            "Run commands from the repository root in a terminal on the host. "
+            f"``uv run`` uses your installed :ref:`{label} <{installation}>`, so you don't need to activate it."
+        )
+        return self.parse_text_to_nodes(_runtime_tabs(docker, uv))
+
+
+def _module_constants(module: ast.Module) -> dict[str, Any]:
+    """Each module-level name that a plain assignment gives a literal value, with that value."""
+    constants = {}
+    for node in module.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            with suppress(ValueError):
+                constants[node.targets[0].id] = ast.literal_eval(node.value)
+    return constants
+
+
+def _role_as_literal(constants: dict[str, Any], match: re.Match) -> str:
+    role, target = match.group("role"), match.group("target")
+    if role == "data" and target in constants:
+        return f"``{target} = {constants[target]!r}``"
+    return f"``{target}``"
+
+
 def _declarations(app: Sphinx, decorator: str) -> list[tuple[str, dict[str, Any], str]]:
-    """Name, options and summary line of every function in ``autodata_metrics/`` registered with ``decorator``.
+    """Name, options and summary of every function in ``autodata_metrics/`` registered with ``decorator``.
 
     The declarations are parsed instead of imported, so the docs build needs none of the metrics' dependencies and
-    the tables cannot drift from the code. In the summary, Sphinx roles become literals that need no reference
-    target, and pipes are escaped so they do not read as substitutions.
+    the tables cannot drift from the code. The summary is the first paragraph of the docstring. In it, a ``:data:``
+    role that names a literal constant of the same module shows the constant's value, other Sphinx roles become
+    literals that need no reference target, and pipes are escaped so they do not read as substitutions.
     """
     found = []
     for path in sorted((Path(app.confdir).parent / "autodata_metrics").glob("*.py")):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        module = ast.parse(path.read_text(encoding="utf-8"))
+        constants = _module_constants(module)
+        for node in ast.walk(module):
             if not isinstance(node, ast.FunctionDef):
                 continue
             for call in node.decorator_list:
                 if isinstance(call, ast.Call) and getattr(call.func, "id", None) == decorator:
                     options = {keyword.arg: ast.literal_eval(keyword.value) for keyword in call.keywords}
-                    summary = (ast.get_docstring(node) or "").split("\n")[0]
-                    summary = re.sub(r":\w+:`~?([^`]+)`", r"``\1``", summary).replace("|", "\\|")
+                    summary = " ".join((ast.get_docstring(node) or "").split("\n\n")[0].split())
+                    summary = re.sub(
+                        r":(?P<role>\w+):`~?(?P<target>[^`]+)`",
+                        lambda match: _role_as_literal(constants, match),
+                        summary,
+                    ).replace("|", "\\|")
                     found.append((ast.literal_eval(call.args[0]), options, summary))
     return found
 
 
-def _list_table(widths: str, header: tuple[str, ...], rows: list[tuple[str, ...]]) -> str:
-    lines = [".. list-table::", "   :header-rows: 1", f"   :widths: {widths}", ""]
+def _list_table(widths: str, header: tuple[str, ...], rows: list[tuple[str, ...]], css_class: str = "") -> str:
+    lines = [".. list-table::", "   :header-rows: 1", f"   :widths: {widths}"]
+    lines += [f"   :class: {css_class}", ""] if css_class else [""]
     lines += ["   * - " + "\n     - ".join(row) for row in [header, *rows]]
     return "\n".join(lines) + "\n"
 
@@ -107,12 +182,13 @@ def autodata_metrics_table(app: Sphinx, _: Any, source: list[str]) -> None:
             f"``{name}``",
             options["area"],
             options["unit"].replace("|", "\\|"),
-            ", ".join(f"``{key}``" for key in options.get("requires", ())) or "none",
             summary,
+            ", ".join(f"``{key}``" for key in options.get("requires", ())) or "none",
         )
         for name, options, summary in sorted(_declarations(app, "metric"), key=lambda item: (item[1]["area"], item[0]))
     ]
-    table = _list_table("20 12 14 26 28", ("Metric", "Area", "Unit", "Requires", "Definition"), rows)
+    header = ("Metric", "Area", "Unit", "Definition", "Requires")
+    table = _list_table("20 12 14 28 26", header, rows, css_class="autodata-metrics")
     source[0] = source[0].replace(":autodata_metrics_table:", table)
 
 
@@ -130,6 +206,9 @@ def autodata_checks_table(app: Sphinx, _: Any, source: list[str]) -> None:
 
 
 def setup(app: Sphinx) -> None:
+    app.add_js_file("runtime-tabs.js")
+    app.add_directive("autodata-python", AutoDataPythonDirective)
+    app.add_directive("autodata-runtime", AutoDataRuntimeDirective)
     app.connect("source-read", autodata_git_clone_code_block)
     app.connect("source-read", autodata_code_link)
     app.connect("source-read", docker_run_command_replacer)

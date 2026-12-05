@@ -15,15 +15,17 @@ trajectory is rigidly transformed to the new object poses and replayed.
 The commands below use the pre-annotated source dataset that ships with the repository. If you ran
 Steps 1–2, point ``--input_file`` at your own ``dataset_franka_annotated.hdf5`` instead.
 
+.. autodata-runtime::
+
 
 Small-Scale Generation
 ^^^^^^^^^^^^^^^^^^^^^^
 
 Start with a small-scale run in a Kit window (``--viz kit``) to sanity-check the setup:
 
-.. code-block:: bash
+.. autodata-python::
 
-   python scripts/generate_dataset.py \
+   scripts/generate_dataset.py \
        --env_name IsaacContrib-Stack-Cube-Franka-IK-Rel \
        --viz kit \
        --num_envs 5 \
@@ -56,9 +58,9 @@ Full-Scale Generation
 
 For dataset-scale generation, run headless (``--viz none``) with parallel environments:
 
-.. code-block:: bash
+.. autodata-python::
 
-   python scripts/generate_dataset.py \
+   scripts/generate_dataset.py \
        --env_name IsaacContrib-Stack-Cube-Franka-IK-Rel \
        --viz none \
        --num_envs 100 \
@@ -67,12 +69,15 @@ For dataset-scale generation, run headless (``--viz none``) with parallel enviro
        --task_descriptor autodata_examples/tasks/franka_cube_stack.yaml \
        --embodiment autodata_examples/embodiments/franka_ik_rel.yaml \
        --input_file ./datasets/annotated_datasets/dataset_franka_annotated.hdf5 \
-       --output_file ./datasets/generated_dataset_mimicgen_franka.hdf5
+       --output_file ./datasets/generated_dataset_mimicgen_franka.hdf5 \
+       --record_metric_inputs \
+       --result_file ./datasets/generated_dataset_mimicgen_franka.json
 
 Progress is printed after every attempt (successful demonstrations, attempts, and the running success rate).
 
-To report the run's :doc:`metrics <../../references/metrics>` in the next step, add
-``--record_metric_inputs`` and ``--result_file ./datasets/generated_dataset_mimicgen_franka.json``.
+The last two options record what the :doc:`metrics <../../references/metrics>` of Step 4 read.
+If you do not need metrics, remove them. Without them, the report cannot compute most metrics, and
+only a new generation run can record these inputs.
 
 .. note::
 
@@ -99,6 +104,12 @@ Key Parameters
      - Overrides the task descriptor's ``generation_policy.num_trials``.
    * - ``--num_envs``
      - Number of parallel environments, each generating independently.
+   * - ``--record_metric_inputs``
+     - Record what the metrics read: per-step end-effector and target poses, task success, and run
+       metadata. Off by default.
+   * - ``--result_file``
+     - Path of the result file (JSON) of the run. With ``--record_metric_inputs``, generation also
+       writes an attempt log next to it.
    * - ``--viz``
      - Visualization mode (``kit`` opens a Kit window; ``none`` runs headless).
 
