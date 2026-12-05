@@ -1,12 +1,11 @@
 Sim-to-Real Workflow
 ====================
 
-The purpose of this guide is to provide recommendations that can be applied to an existing
-simulation workflow to improve sim-to-real transfer. The sections below follow the pipeline in
-order, from environment construction to deployment. The examples in this workflow are based on
-experiments done with a Unitree G1 humanoid robot on an apple pick-and-place task. The primary
-policy controls bimanual manipulation while a lower-body controller keeps the robot standing. This
-guide is not a universal recipe, so choose the recommendations that best fit your setup.
+The purpose of this guide is to provide recommendations to improve sim-to-real transfer in an existing
+simulation workflow. The sections below follow the pipeline from environment construction to deployment.
+The examples in this workflow use a Unitree G1 humanoid on an apple pick-and-place task, with a bimanual
+manipulation policy and a lower-body standing controller. This guide is not a universal recipe, so adapt
+the recommendations to your robot, task, and deployment setup.
 
 It is assumed that you already have a complete workflow from environment construction to deployment.
 We recommend working through :doc:`an example workflow <humanoid_dexmimicgen/index>` before using
@@ -22,7 +21,6 @@ This guide is organized into the following sections:
   the generated dataset's coverage
 * :ref:`Policy training <sim2real-policy-training>`: compare action representations, visual inputs,
   augmentations, and sampling settings
-* :ref:`Evaluation <sim2real-evaluation>`: a placeholder for policy evaluation guidance
 * :ref:`Real deployment <sim2real-real-deployment>`: verify the export, observation freshness, and
   controller tracking
 
@@ -54,10 +52,10 @@ reliable scale. The more angles and views you record, the better the reconstruct
 
    Real workspace (top row) and reconstructed simulation (bottom row), viewed from matched angles.
 
-Give these references and known constraints to a coding agent. In the image above, an agent running
-GPT-6 Astra reconstructed the scene in Isaac Lab Arena by designing and placing assets, adjusting
-materials and lighting, and iterating against real frames with human feedback. Thoroughly review
-each object's shape, scale, placement, and appearance before continuing.
+Give these references and known constraints to a coding agent (the example above used GPT-6 Astra). Ask it to
+reconstruct the scene in Isaac Lab Arena, adjusting assets, materials, and lighting against the real
+frames. Review matched views in a comparison grid like the one above, and thoroughly review each object's
+shape, scale, placement, and appearance before continuing.
 
 .. tip::
 
@@ -67,7 +65,7 @@ each object's shape, scale, placement, and appearance before continuing.
 
 .. dropdown:: Example agent prompt: reconstruct the workspace
 
-   Adapted from the prompt used for the workspace reconstruction:
+   Use a prompt such as:
 
    .. code-block:: text
 
@@ -97,7 +95,7 @@ like GPT-6 Astra with correctly reconstructing the camera parameters.
 
 .. dropdown:: Example agent prompt: check camera alignment
 
-   Adapted from the prompt used for the workspace reconstruction:
+   Use a prompt such as:
 
    .. code-block:: text
 
@@ -184,18 +182,16 @@ inputs to keep.
 Teleoperation
 -------------
 
-To improve policy performance in simulation and on the real robot, we recommend teleoperating with
-slow and smooth motions. Do not rush grasping or releasing objects, as gripper behavior may vary
-between sim and real. We find that
-`optimizing XR Performance <https://isaac-sim.github.io/IsaacLab/v3.0.0-EA/source/features/isaac_teleop.html#optimize-xr-performance>`_
-before collecting seed demonstrations can improve data quality by achieving a higher data capture
-frequency during teleoperation.
+We recommend collecting seed demonstrations with slow, smooth motions. Do not rush grasping or
+releasing objects, as gripper behavior may vary between sim and real. We find that
+`optimizing XR Performance <https://isaac-sim.github.io/IsaacLab/main/source/features/isaac_teleop.html#optimize-xr-performance>`_
+before teleoperation can improve data capture frequency and demonstration quality.
 
 Keep state-based domain randomization enabled during teleoperation so the seed trajectories cover
-the object placements and initial robot configurations used during generation. Randomized seeds led
-to about 75% generation success, versus 9% without randomization; the latter dataset also missed
-parts of the intended distribution. Visual randomization is optional during teleoperation because
-the objective is to capture varied motions, and visual diversity is added during data generation.
+the object placements and initial robot configurations used during generation. Seeds collected from
+a narrow set of starts can limit data generation yield and leave gaps in the saved dataset. Visual
+randomization is optional during teleoperation because the objective is to capture kinematic
+diversity. Visual diversity is added during data generation.
 
 
 .. _sim2real-data-generation:
@@ -237,8 +233,8 @@ full range of domain randomization has been evenly applied.
          demonstrations
 
    Initial object placements from 2,000 saved successful demonstrations, compared with a uniform
-   reference. Some regions have little or no data. Compare sampled and saved starts to determine
-   whether gaps come from the sampler or success filtering.
+   reference. Some regions have little or no data. We recommend comparing sampled and saved starts
+   to determine whether gaps come from the sampler or success filtering.
 
 .. code-block:: bash
 
@@ -261,19 +257,15 @@ target in a chunk relative to the measured wrist pose at its latest observation.
 step-relative actions, they use **one fixed anchor for the whole chunk**. This can make the
 predicted motion less sensitive to the absolute start pose.
 
-.. figure:: ../../images/sim2real_action_types.png
+.. figure:: ../../images/sim2real_action_types.svg
    :width: 100%
    :align: center
    :alt: Diagram comparing fixed-frame absolute targets, step-relative actions, and chunk-relative
          actions
 
-   Absolute, step-relative, and chunk-relative actions use different references. Training and
-   deployment must agree on when the reference is captured.
-
-The G1 comparison improved simulated success from 64% to 72% with chunk-relative wrist actions. It
-is an optional policy experiment, not a required core change. Tracking lag still matters: anchoring
-each new chunk to a hand that trails its target can accumulate drift. Compare full real trajectories
-as well as simulation scores.
+   Absolute, step-relative, and chunk-relative actions use different references. In the sample
+   one-dimensional trajectories above, green and teal mark the first and second chunks,
+   respectively.
 
 .. dropdown:: Example agent prompt: add chunk-relative actions
 
@@ -306,14 +298,8 @@ Crop Randomization
 Crop randomization is a classic data augmentation technique that helps when the camera view is
 fixed. A humanoid's egocentric camera moves as the robot balances while its arms move, so the
 natural head motion already provides viewpoint variation. In our experiments, additional crop
-randomization hurt performance and often removed the object from view.
-
-.. important::
-
-   For robomimic policies, inspect crop randomization. In early G1 experiments, the default square
-   crop often excluded the apple. Increasing the crop to 90% of the image height and width raised
-   success in simulation from 44% to 50%; removing the crop entirely raised it to 82%. Check actual
-   training batches across approach, grasp, and placement before accepting an augmentation.
+randomization hurt performance and often removed the object from view. We recommend investigating
+the effect of crop randomization on your task.
 
 .. figure:: ../../images/sim2real_policy_crop_issue.png
    :width: 90%
@@ -354,12 +340,13 @@ improving success; the baseline uses 20. Distinguish the training noise schedule
 separate experiment. Remeasure chunk latency and task success after a change rather than assuming
 more steps improve the action.
 
-Action horizon is how many predicted actions run before replanning. The baseline predicts 16 actions
-but executes six, then requests a new chunk. Shorter execution horizons give more frequent feedback
-but require inference to keep up; longer horizons reduce replanning demand but can continue a stale
-or inaccurate reach. Compare horizons on fixed layouts while measuring observation age, tracking
-lag, and late chunks. Six actions span 120 ms at 50 Hz and 240 ms at 25 Hz: changing playback rate
-also changes the time spent executing a chunk, even when the configured horizon stays the same.
+Action horizon is how many predicted actions run before replanning. For example, a policy can
+predict 16 actions but execute six, then request a new chunk. Shorter execution horizons give more
+frequent feedback but require inference to keep up; longer horizons reduce replanning demand but can
+continue a stale or inaccurate reach. Compare horizons on fixed layouts while measuring observation
+age, tracking lag, and late chunks. Six actions span 120 ms at 50 Hz and 240 ms at 25 Hz: changing
+playback rate also changes the time spent executing a chunk, even when the configured horizon stays
+the same.
 
 Other Training Comparisons
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -384,12 +371,6 @@ transfer may differ in another setup.
    * - DiT / pretrained visual encoder
      - DiT improved simulated success in one sweep; the DINOv2 run was incomplete and did not
        establish a benefit.
-
-
-.. _sim2real-evaluation:
-
-Evaluation
-----------
 
 
 .. _sim2real-real-deployment:
@@ -426,39 +407,6 @@ fresh noise.
       controlled noise, then verify that runtime noise changes between requests.
       Preserve existing behavior when export is disabled.
 
-Fresh Observations and Chunk Timing
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-Increase real camera capture frequency when capture limits freshness, and remove downstream
-backlogs. The G1 deployment uses 60 Hz RGB capture resized to the policy input resolution. Verify
-the delivered rate, image age, and exposure at that rate; a 60 Hz camera does not help if inference
-still drains old frames from a queue.
-
-.. code-block:: bash
-
-   # In the robot's ROS 2 environment; substitute the policy camera topic.
-   ros2 topic hz /<policy_camera>/image_raw
-   ros2 topic delay /<policy_camera>/image_raw
-
-Carry the source timestamp through observation assembly, inference, and action decoding. Check
-wrist-state age separately: about 19 Hz TF updates left consecutive history entries identical in
-61–64% of recorded inputs. Faster RGB cannot fix stale proprioception.
-
-.. figure:: ../../images/sim2real_observation_timing.svg
-   :width: 100%
-   :alt: Capture, buffering, inference, and action decoding each affect observation freshness
-
-   Measure image age when the first action executes, not just when the camera publishes.
-
-The deployment changes add configurable latest-only inference queues, timestamp propagation,
-stale-observation/action checks, and timing telemetry. They address a recorded FIFO backlog of nine
-inputs and image ages of 530–733 ms at first action. Configure the age limits and late-chunk
-behavior for your policy; inspect logs to confirm the settings are active.
-
-Budget the entire chunk loop. Six actions cover 120 ms at 50 Hz; measured ONNX Runtime inference
-alone took about 122 ms. Reduce inference cost or adjust the executed horizon and playback rate.
-Longer chunks cover latency but spend more time without new feedback.
-
 Tracking, Hands, and Real Comparisons
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -468,14 +416,14 @@ Tracking, Hands, and Real Comparisons
 
    Compare the predicted chunk, executing target, controller reference, and measured hand.
 
-Slowing command playback from 50 Hz to 25 Hz helped the G1's RMPFlow tracking. A search over
-controller gains reduced reference-trajectory tracking error by about 15%. Tune against measured
-motion rather than command rate alone, and check smoothing or position-gated action advancement
-separately: both alter the policy's effective timing.
+If the hand trails the commanded trajectory, compare slower playback, such as 25 Hz instead of
+50 Hz, and tune controller gains against measured motion. Check smoothing and position-gated action
+advancement separately: both alter the policy's effective timing.
 
-Inspect hand closure and release independently. One measured finger took 1.85 s to reach 90% of a
-command, versus 0.24 s in simulation. Match gains and rate limits; do not expect accurate wrist
-tracking to compensate for lifting before the fingers close.
+Inspect hand closure and release independently. Measure how long the real fingers take to respond,
+and match gains and rate limits in simulation where practical. Allow enough time for grasping and
+release in demonstrations; accurate wrist tracking cannot compensate for lifting before the fingers
+close.
 
 Use a small, fixed set of real layouts and change one factor at a time. Record failures by approach,
 grasp, transport, and release. Use Viser/replay diagnostics to separate constant alignment errors
