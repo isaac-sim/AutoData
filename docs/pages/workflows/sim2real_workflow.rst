@@ -244,6 +244,11 @@ full range of domain randomization has been evenly applied.
        --profile <sim2real_dr.yaml>
 
 
+.. tip::
+
+   Example datasets for teleoperation, annotation, and data generation can be found on
+   `Hugging Face <https://huggingface.co/datasets/nvidia/autodata_sim2real>`_.
+
 .. _sim2real-policy-training:
 
 Policy Training
