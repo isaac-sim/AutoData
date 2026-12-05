@@ -120,6 +120,7 @@ Table of Contents
    pages/workflows/humanoid_dexmimicgen/index
    pages/workflows/skillgen/index
    pages/workflows/schedulegen/index
+   pages/workflows/sim2real_workflow
 
 .. toctree::
    :maxdepth: 1
