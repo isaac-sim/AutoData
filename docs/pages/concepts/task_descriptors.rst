@@ -21,7 +21,7 @@ YAML Schema
 
    name: <str>                 # task name
    description: <str>          # human-readable description of the task
-   algo: <str>                 # mimicgen | dexmimicgen | skillgen
+   algo: <str>                 # mimicgen | dexmimicgen | skillgen | softmimicgen | schedulegen
 
    subtasks:
      <eef_name>:

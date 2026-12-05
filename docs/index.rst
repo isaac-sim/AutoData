@@ -45,9 +45,10 @@ Four pieces cooperate to generate data:
 * **Datastream** — the single read interface the generator uses to observe the world: object
   poses, end-effector poses, subtask signals, and the pool of annotated source demonstrations.
   See :doc:`pages/concepts/datastream`.
-* **Generation algorithms** — MimicGen (single-arm), DexMimicGen (multi-arm), and SkillGen (motion-planned transit).
+* **Generation algorithms** — MimicGen (single-arm), DexMimicGen (multi-arm), SkillGen (motion-planned transit),
+  SoftMimicGen (deformable objects), and ScheduleGen (scheduled multi-arm skills).
   See :doc:`pages/concepts/algorithms`.
-  All three plug into one data generator — see :doc:`pages/concepts/data_generator`.
+  All algorithms plug into one data generator — see :doc:`pages/concepts/data_generator`.
 
 .. figure:: images/System_Architecture.svg
    :width: 100%

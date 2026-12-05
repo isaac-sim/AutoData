@@ -203,8 +203,8 @@ follow. Five class attributes declare how the algorithm differs from a vanilla M
    * - ``supports_coordination``
      - Cross-arm coordination constraints are honored during generation.
 
-The shipped algorithms — ``mimicgen``, ``dexmimicgen``, ``skillgen`` — are described in
-:doc:`algorithms`.
+The shipped algorithms — ``mimicgen``, ``dexmimicgen``, ``skillgen``, ``softmimicgen``, and
+``schedulegen`` — are described in :doc:`algorithms`.
 
 An algorithm can also override ``attempt_extras()`` to report facts about each attempt in its
 attempt-log line. SkillGen reports its motion-planning time as ``planning_time_s`` and whether a
