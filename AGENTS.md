@@ -44,8 +44,17 @@ pre-commit run --all-files
 
 - Do not change or modify anything in the submodules. All git-related operations in submodules are read-only: do not commit or push code or create branches in a submodule.
 - Don't mutate the `autodata` conda env. No `pip install/uninstall`, `conda install/remove`, or version upgrades. If a dependency is missing, surface the exact command and let the user run it.
-- Don't change `uv.lock` or the uv environment. No `uv sync`, `uv add`, `uv remove`, `uv lock --upgrade`, or
-  `uv pip install`; `uv run --no-sync` changes neither. If a dependency is missing, surface the
-  exact command and let the user run it.
+- During regular development, don't change `uv.lock` or the uv environment. No `uv sync`, `uv add`, `uv remove`,
+  `uv lock --upgrade`, or `uv pip install`; `uv run --no-sync` changes neither. If a dependency is missing, surface
+  the exact command and let the user run it.
+- Change `uv.lock` only when the user explicitly asks for a dependency update (for example, to fix nSpect or OSV
+  findings). Then:
+  - Pin each updated package in `[tool.uv] override-dependencies` in `pyproject.toml`, and add it to
+    `AHEAD_OF_ARENA` in `autodata_tests/utils/test_uv_lock.py` with the advisory ID. Also add any dependency that
+    must move with it.
+  - Relock with the uv version in `.github/workflows/ci.yml`, using only
+    `uv lock --upgrade-package <name>==<version>` for the updated packages. Never upgrade the whole lock.
+  - Run `uv lock --check` and `autodata_tests/utils/test_uv_lock.py`.
+  - Still don't touch the user's environment: tell them to run `uv sync --locked` afterwards.
 - Don't re-run, modify, or work around `conda_installer.sh`. No env recreate/rename/delete, no channel or conda config changes. Installer issues get reported, not patched in-flight.
 - Don't change any existing design docs or diagrams in /docs, that is only for human created files. If you need to add any new diagrams or designs, add them to the /agentic_design directory.

@@ -72,6 +72,10 @@ override-dependencies = [
     "filelock==4.2.12",
     "fsspec==2026.6.0",
     "asteval==1.0.10",
+    "pydantic==2.14.4",
+    "pydantic-core==2.50.5",
+    "typing-inspection==0.4.4",
+    "click==8.5.1",
 ]
 constraint-dependencies = [
     "pin-pink==3.3.0",

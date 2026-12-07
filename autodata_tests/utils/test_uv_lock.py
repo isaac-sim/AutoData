@@ -21,6 +21,7 @@ AHEAD_OF_ARENA = {
     "asteval": "1.0.10",  # GHSA-9w56-46f6-3qhx
     "azure-identity": "1.16.1",  # GHSA-m5vv-6r4h-3vj9
     "certifi": "2026.11.20",  # GHSA-6q48-6c7w-9gw2; 2026.10.18 removed all emSign roots.
+    "click": "8.5.1",  # BDSA-2026-8730
     "filelock": "4.2.12",  # GHSA-v4x8-3wr5-3wq8
     "fsspec": "2026.6.0",  # GHSA-27vj-qcqg-25rc
     "gitpython": "3.2.1",  # GHSA-83vg-56qc-22m7
@@ -30,8 +31,11 @@ AHEAD_OF_ARENA = {
     "oauthlib": "4.0.1",  # GHSA-3jp2-3mrg-2vxc
     "onnx": "1.23.2",  # GHSA-xrch-8vh7-h656
     "pillow": "13.0.0",  # GHSA-332p-7hrc-92wf
+    "pydantic": "2.14.4",  # BDSA-2026-40849, BDSA-2026-40852, BDSA-2026-40856, BDSA-2026-40858, BDSA-2026-40867
+    "pydantic-core": "2.50.5",  # pydantic 2.14.4 requires it.
     "pyjwt": "2.15.1",  # GHSA-42vr-xj54-vc7v; 2.15.1 also fixes a padding regression from 2.14.0.
     "requests": "2.33.1",  # GHSA-gc5v-m9x4-r6x2
+    "typing-inspection": "0.4.4",  # pydantic 2.14.4 requires it.
     "urllib3": "2.8.0",  # GHSA-8988-9cw3-xx77
     "werkzeug": "3.1.9",  # GHSA-g6x2-hccm-hh4m
     "yarl": "1.25.1",  # aiohttp 3.14.5 requires it.
