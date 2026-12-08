@@ -16,22 +16,32 @@ Key features:
   Isaac Lab, including solver coupling for deformable and rigid scenes. See the
   :doc:`compatibility matrix <../quickstart/compatibility_matrix>` for the combinations validated on
   Newton.
-- **SoftMimicGen for deformable manipulation:** A new generation algorithm expands a small set of
-  demonstrations involving deformable objects into diverse datasets. It includes built-in
-  deformable-registration and spline-fitting utilities, and an example workflow for Newton and PhysX,
-  with a pre-annotated dataset for each physics engine.
-- **ScheduleGen for multi-arm manipulation:** A new algorithm generates coordinated multi-arm
-  demonstrations. It handles motion planning and skill scheduling, keeps the demonstrated contact
-  skills, replans the connecting motions, and satisfies task constraints. It also avoids collisions
-  between arms and between arms and objects. ScheduleGen includes humanoid sphere decomposition and
-  cuRobo configuration generation, a path builder that plans complete arm paths before scheduling,
-  and an example bimanual GR1T2 nut-pouring workflow on Newton and PhysX.
 - **Dataset quality reporting:** ``scripts/validate_dataset.py --report`` reports validity and
   diversity metrics for generated datasets. They include episode data-correctness checks,
   image-stream checks, final task success rate, tracking error, action saturation, start-layout
   spread, and the share of episodes near joint velocity and acceleration limits. See :doc:`metrics`.
 - **uv support:** AutoData now supports native installation and development with ``uv``, in
   addition to the existing Docker workflow.
+
+Generation algorithms:
+
+- **MimicGen:** No change.
+- **DexMimicGen:** An optional navigation channel lets DexMimicGen generate loco-manipulation data.
+  The Isaac Lab-Arena G1 loco-manipulation workflow uses it.
+- **SkillGen:** No change to generation. The dataset quality report includes its motion-planning time
+  and planning failure rate.
+- **SoftMimicGen:** A new generation algorithm expands a small set of
+  demonstrations involving deformable objects into diverse datasets. It includes built-in
+  deformable-registration and spline-fitting utilities, and an example workflow for Newton and PhysX,
+  with a pre-annotated dataset for each physics engine.
+- **ScheduleGen:** A new algorithm generates coordinated multi-arm
+  demonstrations. It handles motion planning and skill scheduling, keeps the demonstrated contact
+  skills, replans the connecting motions, and satisfies task constraints. It also avoids collisions
+  between arms and between arms and objects. ScheduleGen includes humanoid sphere decomposition and
+  cuRobo configuration generation, a path builder that plans complete arm paths before scheduling,
+  and an example bimanual GR1T2 nut-pouring workflow on Newton and PhysX.
+
+See :doc:`../concepts/algorithms` for how each algorithm works.
 
 Known limitations:
 
@@ -44,7 +54,7 @@ Known limitations:
 
 Upgrade notes:
 
-This checkout pins Arena v0.3.1 at ``c7edf3a9d5d8276565208f72422f8f8a0806d6cf`` and its nested
+This release pins Arena v0.3.1 at ``c7edf3a9d5d8276565208f72422f8f8a0806d6cf`` and its nested
 Isaac Lab commit ``91a0906f93802eb859192dcb0bca879f891e92d6``,
 with Isaac Sim 6.1.0 Docker images. See the
 :doc:`support matrix <../quickstart/support_matrix>` for the complete version set.
