@@ -72,7 +72,7 @@ with Isaac Sim 6.1.0 Docker images. See the
 * The conda installer uses the Sim 6.1.0.0, Lab, Arena, and PyTorch packages from the repository's
   ``uv.lock``, supports named environments with ``-n``, and includes AutoData's test tools. It checks
   prerequisites before creating an environment and refuses to replace an existing environment with ``-c``.
-* ``uv.lock`` updates certifi, Pillow, PyJWT, and other packages to fix published security
+* ``uv.lock`` updates certifi, Click, Pillow, pydantic, PyJWT, and other packages to fix published security
   vulnerabilities. Docker, native uv, and conda installations get the same versions; the copies that Isaac Sim
   bundles in its own extensions do not change. ``pip check`` reports the versions that differ from Isaac Sim's
   declared requirements, and Pillow 13 stops some Isaac Sim Replicator writers from saving depth and
