@@ -172,6 +172,9 @@ in the Isaac Lab docs.
 #. Before pressing **Connect**, pinch the bar at the bottom of the CloudXR controls window and move
    it closer and to your left, so nearby objects don't occlude it.
 #. Press **Connect** and wait until you see the simulation in VR.
+#. Press **Play** in the headset's teleoperation controls. The recorder terminal prints
+   ``Recording started`` when it receives the start command. Before that, you can look around
+   the scene while the robot waits.
 
 .. figure:: ../../../images/cloud_xr_sessions_control_panel.png
    :width: 40%

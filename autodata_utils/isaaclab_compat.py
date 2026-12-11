@@ -8,6 +8,7 @@ import importlib
 import importlib.abc
 import importlib.machinery
 import sys
+from collections.abc import Callable
 from types import ModuleType
 from typing import Any
 
@@ -52,11 +53,12 @@ def _wrap_simulation_app(module: ModuleType) -> None:
     setattr(simulation_app, _SIMULATION_APP_PATCH_MARKER, True)
 
 
-class _IsaacSimPatchLoader(importlib.abc.Loader):
-    """Wrap the normal Isaac Sim loader and patch its ``SimulationApp`` class."""
+class _PatchLoader(importlib.abc.Loader):
+    """Apply a patch after the original loader executes, before the import returns."""
 
-    def __init__(self, wrapped_loader: importlib.abc.Loader):
+    def __init__(self, wrapped_loader: importlib.abc.Loader, patch: Callable[[ModuleType], None]):
         self._wrapped_loader = wrapped_loader
+        self._patch = patch
 
     def create_module(self, spec: importlib.machinery.ModuleSpec) -> ModuleType | None:
         create_module = getattr(self._wrapped_loader, "create_module", None)
@@ -64,13 +66,17 @@ class _IsaacSimPatchLoader(importlib.abc.Loader):
 
     def exec_module(self, module: ModuleType) -> None:
         exec_module = getattr(self._wrapped_loader, "exec_module", None)
-        assert exec_module is not None, "Isaac Sim module loader must support exec_module()."
+        assert exec_module is not None, f"{module.__name__} loader must support exec_module()."
         exec_module(module)
-        _wrap_simulation_app(module)
+        self._patch(module)
 
 
-class _IsaacSimPatchFinder(importlib.abc.MetaPathFinder):
-    """Intercept only the top-level ``isaacsim`` import without importing Isaac Lab."""
+class _PatchFinder(importlib.abc.MetaPathFinder):
+    """Intercept a single module without loading Isaac Lab or Kit at Python startup."""
+
+    def __init__(self, module_name: str, patch: Callable[[ModuleType], None]):
+        self.module_name = module_name
+        self.patch = patch
 
     def find_spec(
         self,
@@ -78,21 +84,26 @@ class _IsaacSimPatchFinder(importlib.abc.MetaPathFinder):
         path: list[str] | None = None,
         target: ModuleType | None = None,
     ) -> importlib.machinery.ModuleSpec | None:
-        if fullname != _ISAACSIM_MODULE:
+        if fullname != self.module_name:
             return None
 
         spec = importlib.machinery.PathFinder.find_spec(fullname, path, target)
-        if spec is not None and spec.loader is not None and not isinstance(spec.loader, _IsaacSimPatchLoader):
-            spec.loader = _IsaacSimPatchLoader(spec.loader)
+        if spec is not None and spec.loader is not None:
+            spec.loader = _PatchLoader(spec.loader, self.patch)
         return spec
+
+
+def patch_on_import(module_name: str, patch: Callable[[ModuleType], None]) -> None:
+    """Apply a compatibility patch now if the module is loaded, or at its first import."""
+    module = sys.modules.get(module_name)
+    if module is not None:
+        patch(module)
+        return
+
+    if not any(isinstance(finder, _PatchFinder) and finder.module_name == module_name for finder in sys.meta_path):
+        sys.meta_path.insert(0, _PatchFinder(module_name, patch))
 
 
 def install_franka_asset_path_patch() -> None:
     """Install the Franka path patch without importing Isaac Lab before startup."""
-    isaacsim_module = sys.modules.get(_ISAACSIM_MODULE)
-    if isaacsim_module is not None:
-        _wrap_simulation_app(isaacsim_module)
-        return
-
-    if not any(isinstance(finder, _IsaacSimPatchFinder) for finder in sys.meta_path):
-        sys.meta_path.insert(0, _IsaacSimPatchFinder())
+    patch_on_import(_ISAACSIM_MODULE, _wrap_simulation_app)
