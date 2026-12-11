@@ -82,6 +82,7 @@ constraint-dependencies = [
     "pyglet<3",
     "tinyobjloader==2.0.0rc13",
     "mujoco-usd-converter==0.5.0",
+    "tensordict==0.15.7",
 ]
 # cuRobo compiles CUDA kernels against the environment's torch.
 no-build-isolation-package = ["nvidia-curobo"]

@@ -39,6 +39,7 @@ AHEAD_OF_ARENA = {
     "urllib3": "2.8.0",  # GHSA-8988-9cw3-xx77
     "werkzeug": "3.1.9",  # GHSA-g6x2-hccm-hh4m
     "yarl": "1.25.1",  # aiohttp 3.14.5 requires it.
+    "tensordict": "0.15.7",  # Arena's 0.13.0 pulls in orjson.
 }
 RESTORE = "uv lock " + " ".join(f"--upgrade-package {name}=={version}" for name, version in AHEAD_OF_ARENA.items())
 RESEED = f"cp submodules/IsaacLab-Arena/uv.lock uv.lock && uv lock && {RESTORE}"
