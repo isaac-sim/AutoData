@@ -5,19 +5,16 @@
 
 from __future__ import annotations
 
-import builtins
 import sys
 from pathlib import Path
 from types import ModuleType
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from isaacteleop.retargeting_engine.interface import OutputCombiner
 
 _G1_TASK_NAME = "IsaacContrib-PickPlace-Locomanipulation-G1-Abs"
 _G1_CONFIG_MODULE = "isaaclab_tasks.contrib.locomanip_pick_place.locomanipulation_g1_env_cfg"
-_PATCH_MARKER = "_autodata_g1_avp_teleop_patch_installed"
-_IMPORT_WRAPPER_MARKER = "_autodata_g1_avp_import_wrapper"
 
 
 def _cli_option_value(arguments: list[str], option: str) -> str | None:
@@ -215,10 +212,7 @@ def _build_g1_avp_locomanipulation_pipeline() -> OutputCombiner:
 
 def _patch_g1_config_module(module: ModuleType) -> None:
     """Replace the controller-only G1 pipeline builder with the AVP builder."""
-    if getattr(module, _PATCH_MARKER, False):
-        return
     setattr(module, "_build_g1_locomanipulation_pipeline", _build_g1_avp_locomanipulation_pipeline)
-    setattr(module, _PATCH_MARKER, True)
 
 
 def install_g1_avp_teleop_patch_if_requested(arguments: list[str] | None = None) -> None:
@@ -227,30 +221,6 @@ def install_g1_avp_teleop_patch_if_requested(arguments: list[str] | None = None)
     if not _is_g1_avp_requested(arguments):
         return
 
-    loaded_module = sys.modules.get(_G1_CONFIG_MODULE)
-    if loaded_module is not None:
-        _patch_g1_config_module(loaded_module)
-        return
+    from autodata_utils.isaaclab_compat import patch_on_import
 
-    original_import = builtins.__import__
-    if getattr(original_import, _IMPORT_WRAPPER_MARKER, False):
-        return
-
-    def _import_and_patch(
-        name: str,
-        globals: dict[str, Any] | None = None,
-        locals: dict[str, Any] | None = None,
-        fromlist: tuple[str, ...] = (),
-        level: int = 0,
-    ) -> Any:
-        imported = original_import(name, globals, locals, fromlist, level)
-        config_module = sys.modules.get(_G1_CONFIG_MODULE)
-        module_spec = getattr(config_module, "__spec__", None)
-        if config_module is not None and not getattr(module_spec, "_initializing", False):
-            _patch_g1_config_module(config_module)
-            if builtins.__import__ is _import_and_patch:
-                builtins.__import__ = original_import
-        return imported
-
-    setattr(_import_and_patch, _IMPORT_WRAPPER_MARKER, True)
-    builtins.__import__ = _import_and_patch
+    patch_on_import(_G1_CONFIG_MODULE, _patch_g1_config_module)
