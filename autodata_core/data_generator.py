@@ -14,6 +14,7 @@ import contextlib
 import numpy as np
 import time
 import torch
+from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
@@ -708,10 +709,12 @@ class DataGenerator:
         pending_env_ids: set[int],
         attempt_log: AttemptLog | None = None,
     ) -> None:
-        """Generate within a shared trial budget and hold slots while other episodes finish.
+        """Generate within a shared trial budget and hold the slot while the budget allows no new episode.
 
-        Reservation and completion updates do not yield, so the simulator's event loop owns
-        the counters without a lock. The caller cancels this coroutine after reaching its target.
+        Start and completion updates do not yield, so the simulator's event loop owns the counters
+        without a lock. The caller cancels this coroutine after reaching its target. Several episodes
+        can finish in one event-loop pass; an episode that finishes after the success target is
+        reached is neither exported nor counted, like an episode that the caller cancels.
 
         Args:
             env_id: Environment used by this generation coroutine.
@@ -719,13 +722,17 @@ class DataGenerator:
             env_reset_queue: Reset requests serviced by the synchronous simulator loop.
             env_action_queue: Actions consumed by the synchronous simulator loop.
             pause_subtask: Whether to pause at subtask boundaries.
-            stats: Shared completed-episode counters.
+            stats: Shared episode counters.
             attempts: Shared completion-ordered episode results.
-            pending_env_ids: Environment slots with a reserved, unfinished episode.
-            attempt_log: Optional native metrics log receiving each completed attempt.
+            pending_env_ids: Environments with an unfinished episode.
+            attempt_log: Optional native metrics log receiving each counted attempt.
         """
 
         policy = self.datastream.get_generation_policy()
+
+        def accepts_episode() -> bool:
+            return not policy.guarantee_success or stats["num_success"] < policy.num_trials
+
         hold = None
         while True:
             if not policy.remaining_attempts(stats["num_attempts"], stats["num_success"], len(pending_env_ids)):
@@ -744,12 +751,14 @@ class DataGenerator:
                     env_reset_queue=env_reset_queue,
                     env_action_queue=env_action_queue,
                     pause_subtask=pause_subtask,
+                    export_demo=accepts_episode,
                 )
             finally:
                 pending_env_ids.remove(env_id)
-            record_generation_attempt(
-                result, env_id, stats, attempts, attempt_log=attempt_log, start_time_s=attempt_started
-            )
+            if accepts_episode():
+                record_generation_attempt(
+                    result, env_id, stats, attempts, attempt_log=attempt_log, start_time_s=attempt_started
+                )
 
     def _hold_current_pose(self, env_id: int) -> MultiWaypoint:
         """Capture fixed EEF targets and current passthrough commands for an idle slot.
@@ -779,9 +788,13 @@ class DataGenerator:
         env_reset_queue: asyncio.Queue,
         env_action_queue: asyncio.Queue,
         pause_subtask: bool = False,
-        export_demo: bool = True,
+        export_demo: bool | Callable[[], bool] = True,
     ) -> GenerationResult:
-        """Generate one demonstration for ``env_id`` using the configured algorithm."""
+        """Generate one demonstration for ``env_id`` using the configured algorithm.
+
+        ``export_demo`` may be a callable, which decides the export when the episode finishes. This method
+        returns without yielding after that call, so the caller can still act on the same decision.
+        """
         env_id_tensor, initial_state = await self._reset_environment_for_generation(
             env_id=env_id, env_reset_queue=env_reset_queue
         )
@@ -956,29 +969,33 @@ class DataGenerator:
         *,
         env_id_tensor: torch.Tensor,
         success: bool,
-        export_demo: bool,
+        export_demo: bool | Callable[[], bool],
     ) -> None:
         """Set recorder success and export nonempty episodes after either algorithm path.
+
+        A rejected episode keeps no success flag, like a cancelled one, so a later export of all recorder
+        episodes, such as ``export_in_close``, does not write it as a demo.
 
         Args:
             env_id_tensor: Environment indices whose episodes have finished.
             success: Whether the episode satisfies the task success condition.
-            export_demo: Whether to export the recorded episode.
+            export_demo: Whether to export the recorded episode, or a callable that decides it now.
         """
 
+        if not (export_demo() if callable(export_demo) else export_demo):
+            return
         env = self.datastream.get_env()
         env.recorder_manager.set_success_to_episodes(
             env_id_tensor,
             torch.tensor([[success]], dtype=torch.bool, device=self.datastream.device),
         )
-        if export_demo:
-            env_ids = [
-                env_id
-                for env_id in env_id_tensor.tolist()
-                if any(key != "initial_state" for key in env.recorder_manager.get_episode(env_id).data)
-            ]
-            if env_ids:
-                env.recorder_manager.export_episodes(env_ids)
+        env_ids = [
+            env_id
+            for env_id in env_id_tensor.tolist()
+            if any(key != "initial_state" for key in env.recorder_manager.get_episode(env_id).data)
+        ]
+        if env_ids:
+            env.recorder_manager.export_episodes(env_ids)
 
     def _build_runtime_subtask_constraints(self) -> dict:
         runtime_constraints: dict = {}
