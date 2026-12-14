@@ -22,9 +22,10 @@ AHEAD_OF_ARENA = {
     "azure-identity": "1.16.1",  # GHSA-m5vv-6r4h-3vj9
     "certifi": "2026.11.20",  # GHSA-6q48-6c7w-9gw2; 2026.10.18 removed all emSign roots.
     "click": "8.5.1",  # BDSA-2026-8730
-    "filelock": "4.2.12",  # GHSA-v4x8-3wr5-3wq8
+    "filelock": "4.5.3",  # GHSA-v4x8-3wr5-3wq8, GHSA-22wc-j8c9-7gxg (CVE-2026-144395), BDSA-2026-44923
     "fsspec": "2026.6.0",  # GHSA-27vj-qcqg-25rc
     "gitpython": "3.2.1",  # GHSA-83vg-56qc-22m7
+    "httpx": "0.29.0",  # BDSA-2026-44815, BDSA-2026-44816
     "hydra-core": "1.3.8",  # GHSA-wf6j-7hvr-gr93
     "idna": "3.15",  # GHSA-65pc-fj4g-8rjx
     "msgpack": "1.2.4",  # GHSA-j8c6-9vc5-hj6x
