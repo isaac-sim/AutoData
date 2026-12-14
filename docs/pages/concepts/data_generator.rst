@@ -64,7 +64,9 @@ One call runs this sequence:
    fires, the attempt is marked successful (it does not need to stay true).
 6. **Record.** When all end-effectors finish their subtasks, the episode's success flag is
    set on the env's recorder and — for successful attempts (and failed attempts too, if
-   ``keep_failed`` is set) — the episode is exported.
+   ``keep_failed`` is set) — the episode is exported. With a success target, per-environment
+   generation drops an episode that finishes after the target is reached: it is neither
+   marked, exported nor counted.
 
 The returned ``GenerationResult`` carries ``success`` and the ``initial_state`` snapshot.
 A ``None`` from the algorithm (e.g. a SkillGen planning failure) aborts the attempt with
@@ -129,7 +131,8 @@ Four layers report what happened:
   records the end-effector pose and its commanded target.
 * **Per attempt** — ``GenerationResult``: ``success``, ``extras`` from the algorithm's
   ``attempt_extras()``, and ``initial_state``. With ``--record_metric_inputs`` and ``--result_file``,
-  each completed attempt is also written as one line of ``<result_file stem>.<run_id>.attempts.jsonl``.
+  each attempt that ``stats`` counts is also written as one line of
+  ``<result_file stem>.<run_id>.attempts.jsonl``.
 * **Per run, in memory** — the ``stats`` counters: ``num_success``, ``num_failures``,
   ``num_attempts`` (``num_success + num_failures = num_attempts``).
 * **Per run, on disk** — with ``--result_file``, a JSON sidecar is written atomically at the

@@ -91,9 +91,10 @@ class GenerationPolicy:
     source_candidate_count: int = 1
 
     def remaining_attempts(self, num_attempts: int, num_success: int, num_pending: int = 0) -> int:
-        """Return how many episodes may start without exceeding the trial or failure limit.
+        """Return the remaining trial budget; a positive value lets another episode start.
 
-        Pending episodes reserve one possible success each when successful demos are requested.
+        Pending episodes count against a fixed attempt count and against the failure allowance. They do not
+        count against a success target, because any of them can fail.
 
         Args:
             num_attempts: Completed episodes, including failures.
@@ -101,15 +102,18 @@ class GenerationPolicy:
             num_pending: Episodes already being generated.
 
         Returns:
-            Number of additional episodes that may start.
+            For a fixed attempt count, the attempts that may still start. For a success target, the successes
+            still needed, limited by the attempts that the failure allowance leaves.
         """
 
         assert 0 <= num_success <= num_attempts and num_pending >= 0
         completed = num_success if self.guarantee_success else num_attempts
         remaining = self.num_trials - completed
-        if self.guarantee_success and self.max_num_failures is not None:
-            remaining = min(remaining, self.num_trials + self.max_num_failures - num_attempts)
-        return max(0, remaining - num_pending)
+        if not self.guarantee_success:
+            remaining -= num_pending
+        elif self.max_num_failures is not None:
+            remaining = min(remaining, self.num_trials + self.max_num_failures - num_attempts - num_pending)
+        return max(0, remaining)
 
     def __post_init__(self) -> None:
         """Validate trial budgets, source selection and motion-execution settings."""

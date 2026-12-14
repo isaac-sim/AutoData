@@ -150,7 +150,7 @@ def attempts_file_for(result_file: str, run_id: str) -> str:
 
 
 class AttemptLog:
-    """Appends one JSON line per completed generation attempt, stamped with the run id."""
+    """Appends one JSON line per recorded generation attempt, stamped with the run id."""
 
     def __init__(self, path: str, run_id: str) -> None:
         self._path = Path(path)
