@@ -117,7 +117,8 @@ def test_manual_annotation_reports_replay_and_mark_failures_separately(annotatio
 
 
 @pytest.mark.parametrize("mode", [None, "states"])
-def test_recorded_state_annotation_preserves_action_alignment(annotation_callbacks, mode):
+@pytest.mark.parametrize("has_rtx_sensors", [False, True])
+def test_recorded_state_annotation_preserves_action_alignment(annotation_callbacks, mode, has_rtx_sensors):
     """The state saved after action i is the observation for the next mark."""
     annotation_callbacks.update(
         args_cli=SimpleNamespace(replay_mode=mode, reset_sim_buffer_each_episode=False),
@@ -131,15 +132,18 @@ def test_recorded_state_annotation_preserves_action_alignment(annotation_callbac
         "states": [1, 2],
     }
     episode = SimpleNamespace(data=data, get_state=lambda i: data["states"][i] if i < len(data["states"]) else None)
-    env = Mock(device="cpu", has_rtx_sensors=False)
+    env = Mock(device="cpu", has_rtx_sensors=has_rtx_sensors, step_dt=0.05)
     env.sim.has_gui = False
     env.recorder_manager.get_episode.return_value.data = {}
     env.scene.reset_to.side_effect = lambda state, **kwargs: setattr(env, "pose", state)
+    updates = []
+    env.observation_manager.compute.side_effect = lambda **kwargs: updates.append(env.scene.update.call_count)
     env.pose = 0
     marks = []
     success = SimpleNamespace(func=lambda env: [env.pose == 2], params={})
     assert annotation_callbacks["replay_episode"](env, episode, success, lambda i: marks.append((i, env.pose)))
     assert marks == [(0, 0), (1, 1)]
+    assert updates == ([1, 2] if has_rtx_sensors else [0, 0])
     torch.testing.assert_close(env.recorder_manager.get_episode(0).data["processed_actions"], data["processed_actions"])
     env.step.assert_not_called()
     assert env.recorder_manager.record_pre_step.call_count == env.recorder_manager.record_post_step.call_count == 2

@@ -434,6 +434,8 @@ def _play_recorded_step(env, action: torch.Tensor, state: dict) -> None:
     env.sim.forward()
     if env.has_rtx_sensors:
         env.sim.render()
+        # Refresh cached camera observations without stepping physics.
+        env.scene.update(dt=env.step_dt)
     env.obs_buf = env.observation_manager.compute(update_history=True)
     env.recorder_manager.record_post_step()
 
