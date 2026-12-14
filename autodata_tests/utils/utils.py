@@ -96,8 +96,13 @@ def assert_recorded_run(dataset_file: str, result_file: str) -> list[dict]:
     return attempts
 
 
-def report_metrics(dataset_file: str, result_file: str) -> dict:
+def report_metrics(dataset_file: str, result_file: str, *validation_args: str) -> dict:
     """Report a generation run's metrics with ``validate_dataset.py`` into ``report.json`` beside the dataset.
+
+    Args:
+        dataset_file: Generated HDF5 dataset.
+        result_file: Matching generation result.
+        *validation_args: Additional arguments for the validator.
 
     Returns:
         The report.
@@ -113,6 +118,7 @@ def report_metrics(dataset_file: str, result_file: str) -> dict:
         result_file,
         "--report_file",
         report_file,
+        *validation_args,
     ])
     with open(report_file, encoding="utf-8") as report_handle:
         return json.load(report_handle)

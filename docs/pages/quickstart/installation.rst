@@ -30,9 +30,11 @@ On the host you need:
 Cloning the Repository
 ----------------------
 
-Isaac Lab and Isaac Lab-Arena are nested git submodules, so clone recursively:
+Clone the AutoData v0.2.0 release branch with the nested Isaac Lab and Isaac Lab-Arena submodules:
 
-:autodata_git_clone_code_block:
+.. code-block:: bash
+
+   git clone --branch release/0.2.0 --recurse-submodules https://github.com/isaac-sim/AutoData.git
 
 Isaac Lab-Arena's own submodules use SSH URLs, so the recursive clone needs an SSH key for GitHub.
 

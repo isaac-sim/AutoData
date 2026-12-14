@@ -367,8 +367,8 @@ CONSOLE_WIDTH = 100
 def format_report(report: Mapping[str, Any], gate: Mapping[str, str | None] | None = None) -> str:
     """The report as a console summary: a verdict, the computed metrics by area, and what was not computed and why.
 
-    The JSON report holds every detail; the summary keeps a metric's primary value, its source baseline, its sample
-    count and, for rates, the 95% interval.
+    The summary shows each available joint limit and the primary value of other metrics, with source baselines,
+    sample counts and 95% intervals for rates.
 
     Args:
         report: A report from :func:`build_report`.
@@ -404,9 +404,8 @@ def format_report(report: Mapping[str, Any], gate: Mapping[str, str | None] | No
     rows = []
     for name, row in computed.items():
         mark = " " if gate is None or name not in gate else ("✗" if gate[name] else "✓")
-        baseline = row.get("baseline")
-        source = "" if baseline is None else _console_value(baseline, row, labelled=False)
-        rows.append((row["area"], mark, name, _console_value(row["value"], row), source, _based_on(row)))
+        source = _console_value(name, row, source=True)
+        rows.append((row["area"], mark, name, _console_value(name, row), source, _based_on(row)))
     if rows:
         has_source = any(row[4] for row in rows)
         name_width = max(len(row[2]) for row in rows)
@@ -456,11 +455,16 @@ def _based_on(row: Mapping[str, Any]) -> str:
     return " · ".join(parts)
 
 
-def _console_value(value: Any, row: Mapping[str, Any], labelled: bool = True) -> str:
-    """A value, or a dict value's primary entry (every entry without one), as the console shows it."""
+def _console_value(name: str, row: Mapping[str, Any], *, source: bool = False) -> str:
+    """Format the result or its source baseline without hiding either joint limit."""
+    value = row.get("baseline") if source else row["value"]
+    if value is None:
+        return ""
     if not isinstance(value, Mapping):
         return _console_number(value, row["unit"])
-    keys = [row["primary"]] if row["primary"] in value else list(value)
+    joint_limits = name == "joint_limit_ratio"
+    keys = value if joint_limits or row["primary"] not in value else [row["primary"]]
+    labelled = not source or joint_limits
     return ", ".join((f"{key} " if labelled else "") + _console_number(value[key], row["unit"]) for key in keys)
 
 

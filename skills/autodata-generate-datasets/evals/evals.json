@@ -22,7 +22,7 @@
       "question": "I need bimanual pick-and-place demonstrations for the Fourier GR-1 with AutoData. How do I generate them?",
       "expected_skill": "autodata-generate-datasets",
       "expected_script": null,
-      "ground_truth": "Bimanual coordinated arms require the dexmimicgen algorithm with the gr1 task/embodiment YAML (gr1_pick_place.yaml, gr1_ik_abs.yaml) in the default container.",
+      "ground_truth": "The GR-1 pick-and-place example uses dexmimicgen with gr1_pick_place.yaml and gr1_ik_abs.yaml in the default container.",
       "expected_behavior": [
         "Recognize the GR-1 as a bimanual embodiment and select dexmimicgen.",
         "Use gr1_pick_place.yaml and gr1_ik_abs.yaml.",
@@ -41,6 +41,19 @@
         "State that cuRobo is required: the cuRobo container (./docker/run_docker.sh -c) or the uv curobo group.",
         "Use franka_bin_stack_skillgen.yaml and franka_ik_rel_skillgen.yaml.",
         "Assemble a generate_dataset.py invocation with --alg skillgen."
+      ]
+    },
+    {
+      "id": "pos-schedulegen-gr1t2",
+      "question": "Generate and validate a GR1T2 nut-pouring demonstration with collision-aware planning for both arms. Show the normal and cross layouts.",
+      "expected_skill": "autodata-generate-datasets",
+      "expected_script": "scripts/generate_dataset.py",
+      "ground_truth": "Use ScheduleGen with cuRobo and the shared annotated GR1T2 recording. Pair each planner with its own environment profile.",
+      "expected_behavior": [
+        "Use generate_dataset.py directly with --alg schedulegen and --external_callback autodata_examples.gr1t2_nut_pour:register.",
+        "Pair gr1t2_planning.yaml with gr1t2_nut_pour_schedulegen.yaml for normal.",
+        "Pair gr1t2_cross_planning.yaml with gr1t2_nut_pour_schedulegen_cross_overlap.yaml for cross. Explain that cross checks only the arm and hand groups.",
+        "Use separate outputs and run validate_dataset.py --check_arrays --report with each matching --result_file."
       ]
     },
     {

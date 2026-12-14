@@ -22,24 +22,24 @@ warnings and metric results.
 
 .. code-block:: text
 
-   AutoData metrics · generated.hdf5 · run cc273b3f · source dataset_franka_annotated.hdf5
+   AutoData metrics · generated.hdf5 · run 138b2437 · source dataset_franka_annotated.hdf5
    20/20 episodes valid · 11 computed · 5 not computed · gate failed on 1 of 2
 
-                                        Value   Source  Based on
+                                                        Value                          Source  Based on
    VALIDITY
-     action_rotation_error        p95 8.34e-7  4.77e-7  4,803 poses
-     action_saturation                  4.06%       0%  4,803 steps
-   ✓ correctness_pass_rate               100%           20 episodes
-     final_success_rate                   95%           20 episodes
-     joint_limit_ratio           velocity 40%      10%  20 episodes
-     motion_smoothness           p95 142 m/s³  40 m/s³  4,743 poses
+     action_rotation_error                        p95 8.34e-7                         4.77e-7  4,803 poses
+     action_saturation                                  4.06%                              0%  4,803 steps
+   ✓ correctness_pass_rate                               100%                                  20 episodes
+     final_success_rate                                   95%                                  20 episodes
+     joint_limit_ratio        velocity 40%, acceleration 100%  velocity 10%, acceleration 90%  20 episodes
+     motion_smoothness                           p95 142 m/s³                         40 m/s³  4,743 poses
    DIVERSITY
-     start_layout_spread               217 mm   222 mm  20 episodes
-     workspace_spread                 46.9 mm  44.7 mm  20 episodes
+     start_layout_spread                               217 mm                          222 mm  20 episodes
+     workspace_spread                                 46.9 mm                         44.7 mm  20 episodes
    VIABILITY
-     demos_per_gpu_hour       863 demos/GPU-h           20 demos
-   ✗ generation_success_rate              40%           50 attempts · 95% CI 27.6–53.8%
-     time_to_dataset                    105 s           1 run
+     demos_per_gpu_hour                     1,731 demos/GPU-h                                  20 demos
+   ✗ generation_success_rate                              40%                                  50 attempts · 95% CI 27.6–53.8%
+     time_to_dataset                                   63.4 s                                  1 run
 
    NOT COMPUTED
      not reported by this algorithm: planning_failure_rate, planning_time
@@ -49,10 +49,9 @@ warnings and metric results.
 
 - The second line is the verdict: valid episodes, how many metrics were computed, and, with ``--gate``,
   the gate, whose metrics are marked ✓ or ✗.
-- **Value** is the metric's value. A metric with several entries, such as the ``p50`` and ``p95``
-  percentiles of ``motion_smoothness`` or the ``velocity`` and ``acceleration`` shares of
-  ``joint_limit_ratio``, shows its primary entry, which a gate checks by default. The ✓ or ✗ mark gives the
-  result for the entry that the gate checks. The JSON report gives every entry. **Source** is the same metric
+- **Value** shows the primary entry, such as ``p95`` for ``motion_smoothness``. For ``joint_limit_ratio``,
+  it shows both ``velocity`` and ``acceleration`` when available. The ✓ or ✗ mark applies only to the
+  entry the gate checks. The JSON report gives every entry. **Source** is the same metric
   on the ``--source`` dataset's valid episodes. **Based on** is the sample count, with the 95% interval of a
   metric that has one, such as ``generation_success_rate``, and, when some checks did not apply, how many
   checks a pass rate rests on.
@@ -125,9 +124,8 @@ Built-in metrics
 ``joint_limit_ratio`` counts an episode when a joint reaches ``NEAR_LIMIT`` times its datasheet limit at a
 recorded step. It reads ``states/articulation/<asset>/joint_velocity``, and the acceleration is the change of
 velocity between two recorded steps, divided by the control step (``dt`` × ``decimation``). The metric has one
-entry for each kind of limit that the embodiment gives, ``velocity`` and ``acceleration``. The summary shows
-``velocity`` when the embodiment gives it, and a gate without ``key`` checks it. Set ``key: acceleration`` to
-gate the other entry.
+entry for each kind of limit that the embodiment gives. A gate without ``key`` checks ``velocity``.
+Set ``key: acceleration`` to check acceleration instead.
 
 ``generation_success_rate`` and ``planning_failure_rate`` are stop-corrected. When generation reaches its
 target, it cancels the attempts that are still running, and the attempt log does not record them. Longer

@@ -5,8 +5,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # Testing: autodata-generate-datasets
 
-The skill passed its trigger evaluation and a live Franka MimicGen acceptance run using the base Isaac Lab environment. The comparative
-with-skill/without-skill benchmark remains unmeasured; `BENCHMARK.md` intentionally retains those pending cells.
+The recorded acceptance run covers Franka MimicGen. The comparison in `BENCHMARK.md` is unmeasured.
 
 ## Required environment
 
@@ -16,7 +15,7 @@ AutoData needs real hardware and infrastructure:
 - **Docker** + the **NVIDIA Container Toolkit**, or the repo's uv environment (`uv sync --locked`).
 - An **NGC account** (`docker login nvcr.io`) to pull the Isaac Sim base image.
 - **Git LFS** to pull the example datasets.
-- For SkillGen tasks: the **cuRobo** container variant (`./docker/run_docker.sh -c`) or the uv `curobo` group.
+- For SkillGen and ScheduleGen: the **cuRobo** container (`./docker/run_docker.sh -c`) or the uv `curobo` group.
 
 The first container build can take ~30 minutes. Generation commands run **inside** the
 container, where the repo is mounted at `/workspaces/autodata`, or with `uv run --no-sync` from the repo root.
@@ -37,7 +36,7 @@ The validator was run with `HDF5_USE_FILE_LOCKING=FALSE`, which is required afte
 
 ## Trigger evaluation (can run doc-only, no GPU)
 
-The 4 positive and 3 negative cases in `evals/evals.json` test whether the skill activates on
+The 5 positive and 3 negative cases in `evals/evals.json` test whether the skill activates on
 the right prompts and stays silent on distractors. These can be graded without a GPU by checking
 the agent's routing and its proposed commands/YAML against each case's `expected_behavior`.
 
@@ -48,14 +47,27 @@ Suggested prompts (from `evals/evals.json`):
 - Positive: "bimanual pick-and-place demonstrations for the Fourier GR-1" → expect dexmimicgen.
 - Positive: "collision-aware Franka bin-stacking trajectories with SkillGen" → expect skillgen
   + cuRobo container.
+- Positive: "GR1T2 nut pouring with collision-aware planning for both arms" → expect ScheduleGen
+  with cuRobo and the [normal and cross planner pairs](references/cli-reference.md#schedulegen-gr1t2-nut-pouring).
 - Negative: "Train a PPO policy in Isaac Lab on cartpole" → skill stays silent.
 
-## Live execution (needs GPU host)
+## ScheduleGen release check
+
+Run the two GR1T2 layouts in the cuRobo container from the repository root:
+
+```bash
+python -m pytest -s autodata_tests/e2e/test_schedulegen_data_generation.py
+```
+
+Each layout must produce one valid episode that succeeds at the last recorded step.
+The successful attempt must report self-collision samples.
+
+## MimicGen live execution (needs GPU host)
 
 To verify end-to-end generation:
 
 1. Provision a Linux + NVIDIA GPU host and clone AutoData with submodules + LFS.
-2. Start the container: `./docker/run_docker.sh` (or `-c` for SkillGen). Natively, run `uv sync --locked` and
+2. Start the container: `./docker/run_docker.sh`. Natively, run `uv sync --locked` and
    prefix the commands below with `uv run --no-sync`.
 3. Run the full helper invocation for the `pos-mimicgen-franka` case:
 

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from autodata_metrics import REGISTERED_METRICS, build_report
+from autodata_metrics import REGISTERED_METRICS, build_report, format_report, gate_results
 from autodata_metrics.validity import FROZEN_SECONDS
 
 
@@ -246,6 +246,10 @@ def test_joint_limit_ratio_baseline_fills_what_its_source_entry_lacks_from_the_r
         {"velocity": 0.0, "acceleration": 1.0},
         {"velocity": 1.0, "acceleration": 1.0},
     )
+    assert gate_results(report, {"joint_limit_ratio": {"max": 0}}) == {"joint_limit_ratio": None}
+    summary = format_report(report)
+    assert "velocity 0%, acceleration 100%" in summary
+    assert "velocity 100%, acceleration 100%" in summary
 
 
 def test_joint_limit_ratio_compares_velocity_and_acceleration_with_the_datasheet(tmp_path):

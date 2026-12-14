@@ -19,10 +19,9 @@ compared to the same agent without the skill.
 
 - **Task completion rate** — did the agent produce a runnable, correct `generate_dataset.py`
   invocation (or valid YAML edit) for the task?
-- **Algorithm correctness** — did the agent pick the correct `--alg` (mimicgen / dexmimicgen /
-  skillgen) for the embodiment/task?
+- **Algorithm correctness** — did the agent pick the correct `--alg` for the embodiment and task?
 - **Container correctness** — did the agent identify when the cuRobo (`-c`) container is
-  required (SkillGen) vs the default container?
+  required (SkillGen and ScheduleGen) vs the default container?
 - **Token consumption** — total tokens used to reach the answer.
 - **Wall-clock time** — time to produce the answer.
 
@@ -37,6 +36,7 @@ Drawn from `evals/evals.json`:
 5. `neg-rl-training` — RL training prompt (skill should stay silent).
 6. `neg-teleop-setup` — teleop hardware prompt (skill should stay silent).
 7. `neg-generic-hdf5` — non-Isaac data pipeline prompt (skill should stay silent).
+8. `pos-schedulegen-gr1t2` — generate and validate normal and cross GR1T2 nut-pouring demonstrations.
 
 ## Results: With Skill vs Without Skill
 
@@ -46,6 +46,7 @@ Drawn from `evals/evals.json`:
 | pos-mimicgen-franka | Algorithm correct | `<pending — run on hardware>` | `<pending — run on hardware>` |
 | pos-dexmimicgen-gr1 | Algorithm correct | `<pending — run on hardware>` | `<pending — run on hardware>` |
 | pos-skillgen-container | Container correct | `<pending — run on hardware>` | `<pending — run on hardware>` |
+| pos-schedulegen-gr1t2 | Planner and profile pairs correct | `<pending — run on hardware>` | `<pending — run on hardware>` |
 | pos-yaml-edit | Task completion | `<pending — run on hardware>` | `<pending — run on hardware>` |
 | Negative cases (3) | Correct silence rate | `<pending — run on hardware>` | `<pending — run on hardware>` |
 | Aggregate | Task completion rate | `<pending — run on hardware>` | `<pending — run on hardware>` |
