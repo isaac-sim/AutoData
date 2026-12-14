@@ -268,8 +268,8 @@ def test_source_selection_preserves_positional_arguments():
     assert selected == 0
 
 
-@pytest.mark.parametrize("recorded_steps", [False, True])
-def test_finalization_does_not_export_a_reset_snapshot_without_steps(recorded_steps):
+@pytest.mark.parametrize("recorded_steps, accepted, exports", [(False, True, 0), (True, True, 1), (True, False, 0)])
+def test_finalization_marks_and_exports_only_accepted_episodes_with_recorded_steps(recorded_steps, accepted, exports):
     recorder = Mock()
     data = {"initial_state": {}}
     if recorded_steps:
@@ -277,23 +277,33 @@ def test_finalization_does_not_export_a_reset_snapshot_without_steps(recorded_st
     recorder.get_episode.return_value = SimpleNamespace(data=data)
     generator = object.__new__(DataGenerator)
     generator.datastream = SimpleNamespace(device="cpu", get_env=lambda: SimpleNamespace(recorder_manager=recorder))
-    generator._finalize_episode_recording(env_id_tensor=torch.tensor([0]), success=False, export_demo=True)
-    recorder.set_success_to_episodes.assert_called_once()
-    assert recorder.export_episodes.call_count == int(recorded_steps)
+    generator._finalize_episode_recording(env_id_tensor=torch.tensor([0]), success=True, export_demo=lambda: accepted)
+    assert recorder.set_success_to_episodes.call_count == int(accepted)
+    assert recorder.export_episodes.call_count == exports
 
 
 @pytest.mark.parametrize(
-    "num_envs,num_trials,guarantee_success,fail_first,step_count,expected_attempts,expected_success,failure_budget",
+    "num_envs,num_trials,guarantee_success,fail_first,step_count,"
+    "expected_starts,expected_attempts,expected_success,failure_budget",
     [
-        (5, 6, False, 0, 2, 6, 6, 2),
-        (5, 2, False, 0, 2, 2, 2, 2),
-        (3, 4, True, 2, 2, 6, 4, 2),
-        (3, 4, True, 100, 0, 6, 0, 2),
-        (2, 3, True, 60, 0, 63, 3, None),
+        (5, 6, False, 0, 2, 6, 6, 6, 2),
+        (5, 2, False, 0, 2, 2, 2, 2, 2),
+        (3, 4, True, 2, 2, 6, 6, 4, 2),
+        (3, 4, True, 100, 0, 6, 6, 0, 2),
+        (2, 3, True, 60, 0, 63, 63, 3, None),
+        (4, 2, True, 0, 2, 5, 2, 2, None),
     ],
 )
-def test_generation_loop_reserves_exact_budget_and_holds_idle_relative_targets(
-    num_envs, num_trials, guarantee_success, fail_first, step_count, expected_attempts, expected_success, failure_budget
+def test_generation_loop_fills_free_environments_within_exact_budget_and_holds_idle_relative_targets(
+    num_envs,
+    num_trials,
+    guarantee_success,
+    fail_first,
+    step_count,
+    expected_starts,
+    expected_attempts,
+    expected_success,
+    failure_budget,
 ):
     from autodata_interfaces.env.isaaclab_env_interface import env_loop
 
@@ -334,18 +344,23 @@ def test_generation_loop_reserves_exact_budget_and_holds_idle_relative_targets(
         target_eef_pose_to_action=encode,
     )
     calls = []
+    moved = [0] * num_envs
+    exported = []
     pending = set()
     stats = {"num_success": 0, "num_failures": 0, "num_attempts": 0}
     attempts = []
 
-    async def generate(env_id, env_action_queue, **kwargs):
+    async def generate(env_id, env_action_queue, export_demo, **kwargs):
         index = len(calls)
         calls.append(env_id)
-        assert len(pending) <= min(num_envs, num_trials)
         for _ in range(step_count):
             await env_action_queue.put((env_id, torch.ones(1)))
             await env_action_queue.join()
-        return GenerationResult({}, success=index >= fail_first)
+            moved[env_id] += 1
+        success = index >= fail_first
+        if export_demo():
+            exported.append(success)
+        return GenerationResult({}, success=success)
 
     generator.generate = generate
     success_term = SimpleNamespace(func=lambda env: torch.zeros(num_envs, dtype=torch.bool), params={})
@@ -366,8 +381,9 @@ def test_generation_loop_reserves_exact_budget_and_holds_idle_relative_targets(
         loop.close()
         asyncio.set_event_loop(None)
     assert completed is (expected_success >= num_trials if guarantee_success else True)
-    assert len(calls) == len(attempts) == stats["num_attempts"] == expected_attempts
-    assert stats["num_success"] == expected_success
+    assert len(calls) == expected_starts
+    assert len(attempts) == len(exported) == stats["num_attempts"] == expected_attempts
+    assert stats["num_success"] == exported.count(True) == expected_success
     assert stats["num_failures"] == expected_attempts - expected_success
     assert not pending
-    assert env.positions.tolist() == [calls.count(index) * step_count for index in range(num_envs)]
+    assert env.positions.tolist() == moved
