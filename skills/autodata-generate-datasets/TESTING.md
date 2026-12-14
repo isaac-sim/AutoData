@@ -51,16 +51,16 @@ Suggested prompts (from `evals/evals.json`):
   with cuRobo and the [normal and cross planner pairs](references/cli-reference.md#schedulegen-gr1t2-nut-pouring).
 - Negative: "Train a PPO policy in Isaac Lab on cartpole" → skill stays silent.
 
-## ScheduleGen release check
+## Manual ScheduleGen release check
 
-Run the two GR1T2 layouts in the cuRobo container from the repository root:
+In the cuRobo container, run the [GR1T2 generation and validation commands](references/cli-reference.md#schedulegen-gr1t2-nut-pouring)
+once per layout. Keep the two outputs separate.
 
-```bash
-python -m pytest -s autodata_tests/e2e/test_schedulegen_data_generation.py
-```
+- [ ] Normal: use the complete robot collision model.
+- [ ] Cross: use the cross environment profile and the arm and hand collision groups.
 
-Each layout must produce one valid episode that succeeds at the last recorded step.
-The successful attempt must report self-collision samples.
+For each run, verify one valid episode, 100% `final_success_rate` and a positive
+`full_state_self_collision_samples` count in the successful attempt's diagnostics.
 
 ## MimicGen live execution (needs GPU host)
 

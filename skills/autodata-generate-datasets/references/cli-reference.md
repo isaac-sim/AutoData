@@ -16,8 +16,8 @@ YAML, live env, and HDF5 source dataset, then runs the selected generation algor
 | Flag | Required | Default | Description |
 |------|----------|---------|-------------|
 | `--alg <name>` | no | descriptor `algo` | Must match the task descriptor. `skillgen` and `schedulegen` require cuRobo. |
-| `--input_file <path.hdf5>` | for recorded skills | — | Annotated source dataset. Only fully motion-planned ScheduleGen tasks can omit it. |
-| `--env_name <env_id>` | no | from dataset | Environment name; overrides the env recorded in the source dataset. |
+| `--input_file <path.hdf5>` | for recorded skills | — | Only fully motion-planned ScheduleGen tasks can omit the source. In that case, supply `--env_name` or `--env_profile`. |
+| `--env_name <env_id>` | with `--external_callback` | from profile or dataset | Overrides the recorded environment. Must match `base_env` if a profile is supplied. |
 | `--task_descriptor <yaml>` | yes | — | Task semantics: subtask order, signals, object refs, algo params. |
 | `--embodiment <yaml>` | yes | — | Robot kinematics adapter config. |
 | `--env_profile <yaml>` | no | — | Environment profile for a task variant. |
@@ -82,7 +82,8 @@ Annotate source demonstrations with subtask signals.
 
 | Flag | Description |
 |------|-------------|
-| `--env_name <env_id>` | Env id; read from the source dataset if omitted. |
+| `--env_name <env_id>` | Required with `--external_callback`. Otherwise defaults to the source dataset's environment. |
+| `--external_callback <module:function>` | Register an external environment. For GR1T2 nut pouring use `autodata_examples.gr1t2_nut_pour:register`. |
 | `--task_descriptor <yaml>` | Task descriptor. |
 | `--embodiment <yaml>` | Embodiment config. |
 | `--input_file <path.hdf5>` | Source dataset. |

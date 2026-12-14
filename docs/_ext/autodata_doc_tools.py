@@ -5,10 +5,12 @@
 
 import ast
 import re
+import shlex
 from contextlib import suppress
 from pathlib import Path
 from textwrap import indent
 from typing import Any
+from urllib.parse import quote
 
 from docutils import nodes
 from docutils.parsers.rst import directives
@@ -16,23 +18,17 @@ from sphinx.application import Sphinx
 from sphinx.util.docutils import SphinxDirective
 
 
+def _git_ref(app: Sphinx) -> str:
+    """Use the branch or tag being documented. Single-version builds have no selected ref."""
+    return app.config.smv_current_version or "main"
+
+
 def autodata_git_clone_code_block(app: Sphinx, _: Any, source: list[str]) -> None:
-    """Replaces the :autodata_git_clone_code_block: directive with a code block.
-
-    The output git clone command depends on whether we're in release or internal mode.
-    """
-
-    def replacer(_: Any) -> str:
-        config = app.config.autodata_docs_config
-        git_clone_target = config["external_git_url"] if config["released"] else config["internal_git_url"]
-        return f"""
-.. code-block:: bash
-
-    git clone --recurse-submodules {git_clone_target}
-
-"""
-
-    source[0] = re.sub(r":autodata_git_clone_code_block:", replacer, source[0])
+    """Insert a recursive clone command for the documented revision."""
+    config = app.config.autodata_docs_config
+    url = config["external_git_url"] if config["released"] else config["internal_git_url"]
+    command = f"git clone --branch {shlex.quote(_git_ref(app))} --recurse-submodules {url}\ncd AutoData"
+    source[0] = source[0].replace(":autodata_git_clone_code_block:", _shell_block(command))
 
 
 def autodata_code_link(app: Sphinx, _: Any, source: list[str]) -> None:
@@ -45,9 +41,10 @@ def autodata_code_link(app: Sphinx, _: Any, source: list[str]) -> None:
             config["external_code_link_base_url"] if config["released"] else config["internal_code_link_base_url"]
         )
         file_name = relative_path.split("/")[-1]
-        return f"`{file_name} <{base_url}/{relative_path}>`_"
+        # Anonymous links let task descriptors and environment profiles share a file name.
+        return f"`{file_name} <{base_url}/{quote(_git_ref(app))}/{relative_path}>`__"
 
-    source[0] = re.sub(r":autodata_code_link:`<(?P<relative_path>.*)>`", replacer, source[0])
+    source[0] = re.sub(r":autodata_code_link:`<(?P<relative_path>[^>]+)>`", replacer, source[0])
 
 
 def docker_run_command_replacer(app: Sphinx, _: Any, source: list[str]) -> None:

@@ -145,8 +145,12 @@ If no annotated source dataset exists yet:
   `--task_descriptor`, `--embodiment`, `--input_file`, `--output_file`). Interactive controls:
   `N` play/resume, `B` pause, `S` mark a subtask signal, `Q` skip episode. Pass `--auto`
   (with `--viz none` supported) to annotate termination signals without keyboard input;
-  `--signal_obs_group` selects the observation group (default `subtask_terms`). SkillGen and
-  ScheduleGen require manual skill-start annotations.
+  `--signal_obs_group` selects the observation group (default `subtask_terms`).
+  Mark skill starts manually for SkillGen and ScheduleGen.
+- For a raw GR1T2 nut-pouring recording, follow the
+  [manual annotation commands](../../docs/pages/workflows/schedulegen/step_2_annotate_demonstrations.rst).
+  Register the environment with `--external_callback autodata_examples.gr1t2_nut_pour:register`
+  and use the recording's physics backend and profile.
 
 ## Common Pitfalls
 

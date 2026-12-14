@@ -30,12 +30,9 @@ On the host you need:
 Cloning the Repository
 ----------------------
 
-Clone the AutoData v0.2.0 release branch with the nested Isaac Lab and Isaac Lab-Arena submodules:
+Clone the version of AutoData shown in this guide with its nested Isaac Lab and Isaac Lab-Arena submodules:
 
-.. code-block:: bash
-
-   git clone --branch release/0.2.0 --recurse-submodules https://github.com/isaac-sim/AutoData.git
-   cd AutoData
+:autodata_git_clone_code_block:
 
 Isaac Lab-Arena's own submodules use SSH URLs, so the recursive clone needs an SSH key for GitHub.
 
@@ -384,7 +381,7 @@ Verifying the Installation
 --------------------------
 
 Select the installation method you used. Run its commands from the repository root: inside the container
-for Docker, or on the host for native uv. The full suite includes SkillGen and ScheduleGen tests and requires cuRobo.
+for Docker, or on the host for native uv. The full suite includes SkillGen tests and requires cuRobo.
 
 For the optional conda installation, activate its environment and run the commands shown on the Docker tab
 from the repository root on the host.

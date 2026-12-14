@@ -14,7 +14,8 @@ cuRobo development container described in :doc:`index`.
 Choose the Annotated Source
 ---------------------------
 
-The included source is `dataset_gr1t2_nut_pour_schedulegen_annotated.hdf5`_.
+The included source is
+:autodata_code_link:`<datasets/annotated_datasets/dataset_gr1t2_nut_pour_schedulegen_annotated.hdf5>`.
 It is about 62 MiB, self-contained, and contains five demonstrations with skill boundaries
 and internal grasp/release marks. The supplied normal/cross examples share this source;
 it has also been exercised with both physics backends. Do not substitute the humanoid
@@ -39,14 +40,14 @@ Configuration Files
 
    * - File
      - Purpose
-   * - `Task descriptor`_
-     - Subtasks, segment providers, grasp/release events, task order and scheduling options.
-   * - `Embodiment`_
+   * - :autodata_code_link:`<autodata_examples/tasks/gr1t2_nut_pour_schedulegen.yaml>`
+     - Task descriptor: subtasks, segment providers, grasp/release events, task order and scheduling options.
+   * - :autodata_code_link:`<autodata_examples/embodiments/gr1t2_schedulegen.yaml>`
      - End-effector observations, pose targets, hand joints and the 36-value action layout.
-   * - `Normal planner`_
+   * - :autodata_code_link:`<autodata_examples/embodiments/gr1t2_planning.yaml>`
      - Arm joint groups, tool frames, robot collision geometry and cuRobo settings.
-   * - `Normal environment profile`_
-     - Object placement/randomization, controller settings, object properties and front view.
+   * - :autodata_code_link:`<autodata_examples/env_profiles/gr1t2_nut_pour_schedulegen.yaml>`
+     - Normal environment profile: object placement, controller settings, object properties and front view.
 
 Generate the Normal Layout
 --------------------------
@@ -117,8 +118,10 @@ Try the Cross Layout
 --------------------
 
 The fixed-waist cross layout increases overlap between the arms' paths. Keep the same
-annotated source and task descriptor. Pair the `cross planner`_ with the
-`cross environment profile`_ and replace these arguments together:
+annotated source and task descriptor. Pair the cross planner
+:autodata_code_link:`<autodata_examples/embodiments/gr1t2_cross_planning.yaml>` with the environment profile
+:autodata_code_link:`<autodata_examples/env_profiles/gr1t2_nut_pour_schedulegen_cross_overlap.yaml>`.
+Replace these arguments together:
 
 .. code-block:: bash
 
@@ -161,11 +164,3 @@ planner contexts can consume substantial GPU memory; buffered generation shares 
 but still allocates simulation state.
 
 Continue to :doc:`step_4_validate_dataset`.
-
-.. _dataset_gr1t2_nut_pour_schedulegen_annotated.hdf5: https://github.com/isaac-sim/AutoData/blob/release/0.2.0/datasets/annotated_datasets/dataset_gr1t2_nut_pour_schedulegen_annotated.hdf5
-.. _Task descriptor: https://github.com/isaac-sim/AutoData/blob/release/0.2.0/autodata_examples/tasks/gr1t2_nut_pour_schedulegen.yaml
-.. _Embodiment: https://github.com/isaac-sim/AutoData/blob/release/0.2.0/autodata_examples/embodiments/gr1t2_schedulegen.yaml
-.. _Normal planner: https://github.com/isaac-sim/AutoData/blob/release/0.2.0/autodata_examples/embodiments/gr1t2_planning.yaml
-.. _Normal environment profile: https://github.com/isaac-sim/AutoData/blob/release/0.2.0/autodata_examples/env_profiles/gr1t2_nut_pour_schedulegen.yaml
-.. _cross planner: https://github.com/isaac-sim/AutoData/blob/release/0.2.0/autodata_examples/embodiments/gr1t2_cross_planning.yaml
-.. _cross environment profile: https://github.com/isaac-sim/AutoData/blob/release/0.2.0/autodata_examples/env_profiles/gr1t2_nut_pour_schedulegen_cross_overlap.yaml

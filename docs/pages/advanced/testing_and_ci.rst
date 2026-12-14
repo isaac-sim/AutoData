@@ -21,8 +21,8 @@ The suite is organized in tiers of increasing cost:
      - Fast unit tests for the pure-Python layers (task descriptors, embodiment adapters,
        datastream, selection strategies, ...). No Isaac Sim launch; run in seconds.
    * - ``e2e/``
-     - Recording, annotation and data-generation checks. ScheduleGen generates and validates
-       one GR1T2 demonstration for each layout (normal and cross). Tests marked ``with_subprocess``
+     - Recording and annotation checks, plus data-generation runs for MimicGen, DexMimicGen,
+       and SkillGen in single- and multi-env variants. Marked ``with_subprocess``: they
        launch a CLI as an Isaac Sim child process. Minutes per test. Recording tests use
        simulated SpaceMouse input; physical-device and XR interaction need manual testing.
    * - ``datagen_perf/``
@@ -49,8 +49,8 @@ One end-to-end generation test, streaming Isaac Sim output live:
 
 .. note::
 
-   The SkillGen and ScheduleGen end-to-end tests require cuRobo. Use the cuRobo image
-   (``./docker/run_docker.sh -c``) or the native setup described in :ref:`installation-uv-curobo`.
+   The SkillGen end-to-end tests require cuRobo: the cuRobo image (``./docker/run_docker.sh -c``)
+   or the native setup described in :ref:`installation-uv-curobo`.
 
 .. autodata-runtime::
    :curobo:
