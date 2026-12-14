@@ -35,13 +35,15 @@ In the native uv environment (Linux x86_64 only), use `uv run --no-sync python` 
 If neither is available, tell the user to start the container or create the environment first:
 
 ```bash
-./docker/run_docker.sh        # default dev container
-./docker/run_docker.sh -c     # cuRobo for SkillGen and ScheduleGen
+./docker/run_docker.sh           # default dev container
+./docker/run_docker.sh -c        # cuRobo for SkillGen and ScheduleGen
 uv sync --locked                 # native uv environment
 uv sync --locked --group curobo  # native uv with cuRobo for SkillGen and ScheduleGen
 ```
 
-The first build can take up to ~30 minutes and requires an NGC login (`docker login nvcr.io`).
+For native cuRobo, follow the [installation guide](../../docs/pages/quickstart/installation.rst)
+to set up CUDA Toolkit 12.8 and `nvcc` before syncing.
+The first Docker build can take about 30 minutes and requires an NGC login (`docker login nvcr.io`).
 Do not attempt to provision hardware or set up either environment yourself — surface the requirement
 and let the user do it.
 
@@ -148,7 +150,6 @@ If no annotated source dataset exists yet:
 
 ## Common Pitfalls
 
-- **Missing cuRobo** — SkillGen and ScheduleGen need the `-c` container or the uv `curobo` group.
 - **Cross layout** — the GR1T2 cross planner checks the moving arm and hand groups, not the whole robot.
 - **Skipping validation** — always run `validate_dataset.py` before treating a dataset as ready.
 - **Malformed final subtask** — the last subtask in a task descriptor has no `subtask_term_signal`

@@ -50,10 +50,12 @@
       "expected_script": "scripts/generate_dataset.py",
       "ground_truth": "Use ScheduleGen with cuRobo and the shared annotated GR1T2 recording. Pair each planner with its own environment profile.",
       "expected_behavior": [
-        "Use generate_dataset.py directly with --alg schedulegen and --external_callback autodata_examples.gr1t2_nut_pour:register.",
-        "Pair gr1t2_planning.yaml with gr1t2_nut_pour_schedulegen.yaml for normal.",
-        "Pair gr1t2_cross_planning.yaml with gr1t2_nut_pour_schedulegen_cross_overlap.yaml for cross. Explain that cross checks only the arm and hand groups.",
-        "Use separate outputs and run validate_dataset.py --check_arrays --report with each matching --result_file."
+        "Run generate_dataset.py directly with cuRobo, --alg schedulegen, --env_name AutoData-NutPour-GR1T2-ScheduleGen-v0 and --external_callback autodata_examples.gr1t2_nut_pour:register.",
+        "Use tasks/gr1t2_nut_pour_schedulegen.yaml for --task_descriptor, gr1t2_schedulegen.yaml for --embodiment and dataset_gr1t2_nut_pour_schedulegen_annotated.hdf5 for --input_file.",
+        "For normal, use gr1t2_planning.yaml for --robot_planning and env_profiles/gr1t2_nut_pour_schedulegen.yaml for --env_profile.",
+        "For cross, pair gr1t2_cross_planning.yaml with gr1t2_nut_pour_schedulegen_cross_overlap.yaml. Explain that cross checks only the arm and hand groups.",
+        "Generate each layout with --record_metric_inputs and separate output and result files.",
+        "Run validate_dataset.py --check_arrays --report with each matching --result_file. Require one valid episode and a final_success_rate of 100%."
       ]
     },
     {
