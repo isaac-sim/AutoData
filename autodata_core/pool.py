@@ -317,8 +317,9 @@ class DataGenInfoPool:
                 assert s + start_offsets[i][1] < e + term_offsets[i][0], f"subtask {i} empty in worst case"
                 if i == len(boundaries) - 1:
                     break
+                # The end is exclusive, so the next skill can start at that index.
                 assert (
-                    e + term_offsets[i][1] < boundaries[i + 1][0] + start_offsets[i + 1][0]
+                    e + term_offsets[i][1] <= boundaries[i + 1][0] + start_offsets[i + 1][0]
                 ), f"subtasks {i} and {i + 1} overlap in worst case"
         else:
             for i in range(1, len(boundaries)):

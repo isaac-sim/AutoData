@@ -349,6 +349,18 @@ def test_add_episode_parses_skillgen_boundaries():
     assert pool.subtask_boundaries["franka"] == [[(1, 5), (6, 10)]]
 
 
+def test_adjacent_skills_do_not_share_an_action():
+    """Allow adjacent skills, but reject offsets that make them overlap."""
+    pool = _pool(_skillgen_task(), uses_start_signals=True)
+    episode = _skillgen_episode(actions_len=10, start_edges=(1, 5), term_edges=(4, 8))
+    pool._add_episode(episode)
+    assert pool.subtask_boundaries["franka"] == [[(1, 5), (5, 10)]]
+
+    pool.subtask_term_offset_ranges["franka"][0] = (0, 1)
+    with pytest.raises(AssertionError, match="overlap"):
+        pool._add_episode(episode)
+
+
 def test_add_episode_skillgen_requires_start_signals():
     # A skillgen pool fed an episode without subtask_start_signals (e.g. a mimicgen recording) must
     # reject it rather than silently mis-parse boundaries.
