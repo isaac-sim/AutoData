@@ -233,7 +233,12 @@ For test-suite details and common commands, see
 
 ## License
 
-AutoData is released under the [Apache License 2.0](LICENSE.md).
+AutoData software is released under the [Apache License 2.0](LICENSE.md).
+
+The bundled HDF5 datasets are licensed under [CC BY 4.0](datasets/CC-BY-4.0.txt).
+See the [example dataset notices](datasets/LICENSE.md) and [test dataset notices](autodata_tests/test_data/LICENSE.md)
+for the files covered, sources, and attribution.
+The [SoftMimicGen rope asset](autodata_examples/envs/isaac_lab_arena/franka_rope/assets/NOTICE.md) has a separate attribution.
 
 Third-party open-source software notices are provided in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
