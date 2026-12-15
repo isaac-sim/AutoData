@@ -156,8 +156,10 @@ def _configure_robot_newton(robot: ArticulationCfg) -> None:
     for name in ("left-hand", "right-hand"):
         hand = robot.actuators[name]
         hand.armature = 2e-4
-        hand.stiffness = {driven: 174.53292, passive: 0.0}
-        hand.damping = {driven: 5.5848, passive: 0.0}
+        # Soften the bowl grasp while preserving the finger drive's damping ratio.
+        scale = 0.75 if name == "right-hand" else 1.0
+        hand.stiffness = {driven: 174.53292 * scale, passive: 0.0}
+        hand.damping = {driven: 5.5848 * math.sqrt(scale), passive: 0.0}
 
 
 def _configure_newton(config: NutPourGR1T2PinkIKEnvCfg) -> None:
