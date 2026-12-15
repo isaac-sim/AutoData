@@ -61,17 +61,18 @@ def test_generation_policy_instances_are_independent():
     "guarantee_success, failure_budget, attempts, successes, pending, expected",
     [
         (True, None, 60, 0, 0, 5),
-        (True, None, 60, 4, 1, 0),
+        (True, None, 60, 4, 1, 1),
         (True, 2, 7, 0, 0, 0),
         (True, 2, 6, 4, 0, 1),
+        (True, 2, 4, 3, 2, 1),
         (False, None, 4, 0, 0, 1),
         (False, 2, 4, 0, 1, 0),
     ],
 )
-def test_attempt_reservations_preserve_unlimited_retries_and_explicit_limits(
+def test_attempt_limits_preserve_unlimited_retries_and_count_pending_episodes_only_against_attempts(
     guarantee_success, failure_budget, attempts, successes, pending, expected
 ):
-    """An omitted cap preserves success retries; explicit caps and pending slots remain bounded."""
+    """An omitted cap preserves success retries; pending episodes count against attempt limits, not successes."""
     policy = GenerationPolicy(num_trials=5, guarantee_success=guarantee_success, max_num_failures=failure_budget)
     assert policy.remaining_attempts(attempts, successes, pending) == expected
 
