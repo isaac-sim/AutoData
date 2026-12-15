@@ -13,6 +13,9 @@ python scripts/annotate_demos.py \
 
 If ``--env_name`` is omitted the env id is read from the source dataset (if available).
 
+Manual Newton ScheduleGen annotation plays the recorded states when available. Use
+``--replay_mode actions`` to check whether simulating the commands reproduces the motion.
+
 Controls:
 
 * ``N`` -- begin / resume playback
@@ -50,6 +53,14 @@ parser.add_argument(
 )
 parser.add_argument(
     "--presets", choices=("physx", "newton"), default=None, help="Physics backend preset for Arena environments."
+)
+parser.add_argument(
+    "--replay_mode",
+    choices=("actions", "states"),
+    help=(
+        "Play recorded states or simulate actions. Newton ScheduleGen uses states when available; "
+        "other workflows simulate actions."
+    ),
 )
 parser.add_argument(
     "--reset_sim_buffer_each_episode",
@@ -109,6 +120,8 @@ parser.add_argument(
 AppLauncher.add_app_launcher_args(parser)
 parser.add_argument("--external_callback", type=callable_path, help="Callable registering environments after startup.")
 args_cli, environment_args = parser.parse_known_args()
+if args_cli.auto and args_cli.replay_mode == "states":
+    parser.error("--replay_mode states is only supported for manual annotation.")
 if environment_args and args_cli.external_callback is None:
     parser.error(f"unrecognized arguments: {' '.join(environment_args)}")
 
@@ -293,12 +306,15 @@ def main() -> int:
         enable_cameras=args_cli.record_images,
         record_step_success=args_cli.record_metric_inputs,
     )
-    if args_cli.reset_sim_buffer_each_episode is None:
-        from isaaclab_newton.physics import NewtonCfg
+    from isaaclab_newton.physics import NewtonCfg
 
+    is_newton = isinstance(env_cfg.sim.physics, NewtonCfg)
+    if args_cli.replay_mode is None and not (is_newton and algorithm_name == "schedulegen"):
+        args_cli.replay_mode = "actions"
+    if args_cli.reset_sim_buffer_each_episode is None:
         # Preserve the established PhysX replay behavior. Newton keeps solver buffers
         # across episode restores, as in Lab's public replay tool.
-        args_cli.reset_sim_buffer_each_episode = not isinstance(env_cfg.sim.physics, NewtonCfg)
+        args_cli.reset_sim_buffer_each_episode = not is_newton
     if args_cli.record_images:
         env_cfg.recorders.record_pre_step_camera_observations = RecorderTermCfg(
             class_type=PreStepCameraObservationsRecorder
@@ -380,7 +396,7 @@ def main() -> int:
                     exported_episode_count += 1
                     print("\tExported the annotated episode.")
                 else:
-                    print("\tSkipped exporting the episode due to incomplete subtask annotations.")
+                    print("\tEpisode was not exported.")
 
         print(
             f"\nExported {exported_episode_count} (out of {processed_episode_count}) annotated"
@@ -404,14 +420,33 @@ def main() -> int:
                 merge_autodata_entry(dataset_file, autodata_entry)
 
 
+def _play_recorded_step(env, action: torch.Tensor, state: dict) -> None:
+    """Record the command at the current pose, then restore its saved result without stepping physics.
+
+    Args:
+        env: Single environment used for manual annotation.
+        action: Recorded command with a leading environment dimension.
+        state: Environment-relative scene state after the command.
+    """
+    env.action_manager.process_action(action)
+    env.recorder_manager.record_pre_step()
+    env.scene.reset_to(state, is_relative=True)
+    env.sim.forward()
+    if env.has_rtx_sensors:
+        env.sim.render()
+        # Refresh cached camera observations without stepping physics.
+        env.scene.update(dt=env.step_dt)
+    env.obs_buf = env.observation_manager.compute(update_history=True)
+    env.recorder_manager.record_post_step()
+
+
 def replay_episode(
     env,
     episode: EpisodeData,
     success_term: TerminationTermCfg | None = None,
     on_step: Callable[[int], None] | None = None,
 ) -> bool:
-    """Replay a recorded episode, recording datagen info each step.
-
+    """Replay an episode and record data generation inputs before each action.
 
     Args:
         env: The environment to replay in.
@@ -427,6 +462,14 @@ def replay_episode(
     global current_action_index, skip_episode, is_paused
     initial_state = episode.data["initial_state"]
     actions = episode.data["actions"]
+    use_states = args_cli.replay_mode == "states" or (args_cli.replay_mode is None and "states" in episode.data)
+    if use_states:
+        count = len(actions)
+        if not count or episode.get_state(count - 1) is None or episode.get_state(count) is not None:
+            raise ValueError("State playback requires a recorded state for every action. Use --replay_mode actions.")
+        print("\tPlaying recorded states without physics. Use --replay_mode actions to simulate the commands.")
+    elif args_cli.replay_mode is None:
+        print("\tNo recorded states found. Simulating the recorded actions.")
 
     # A full solver reset is distinct from restoring an episode's scene state.
     if args_cli.reset_sim_buffer_each_episode:
@@ -436,25 +479,35 @@ def replay_episode(
 
     # Always return True if no success term was given.
     task_succeeded = success_term is None
-    first_action = True
     for action_index in range(len(actions)):
         current_action_index = action_index
-        if first_action:
-            first_action = False
-        else:
-            while is_paused or skip_episode:
-                env.sim.render()
-                if skip_episode:
-                    return False
-                continue
+        if use_states:
+            # Display the pre-action pose while handling keyboard marks for this index.
+            frame_start = time.monotonic()
+            env.sim.render()
+        while is_paused and not skip_episode:
+            env.sim.render()
+        if skip_episode:
+            return False
         if on_step is not None:
             on_step(action_index)
         action = actions[action_index]
         action_tensor = action.reshape(1, action.shape[0]).to(device=env.device)
-        env.step(action_tensor)
+        if use_states:
+            _play_recorded_step(env, action_tensor, episode.get_state(action_index))
+            if env.sim.has_gui:
+                time.sleep(max(0.0, frame_start + env.step_dt - time.monotonic()))
+        else:
+            env.step(action_tensor)
         if success_term is not None:
             task_succeeded = task_succeeded or bool(success_term.func(env, **success_term.params)[0])
 
+    if use_states:
+        # State playback never applies actuator targets. Keep the recorded ones if present.
+        output = env.recorder_manager.get_episode(0).data
+        output.pop("processed_actions", None)
+        if "processed_actions" in episode.data:
+            output["processed_actions"] = episode.data["processed_actions"]
     return task_succeeded
 
 
@@ -507,19 +560,20 @@ def annotate_episode_in_manual_mode(
 
             print(f"\tAnnotations marked at action indices: {marked_subtask_action_indices}")
             expected_count = len(signals)
-            if task_succeeded and expected_count == len(marked_subtask_action_indices):
+            marked_count = len(marked_subtask_action_indices)
+            if not task_succeeded:
+                print(
+                    f'\tReplay failed the task success check while annotating eef "{eef_name}" '
+                    f"({marked_count}/{expected_count} marks entered)."
+                )
+                return False
+
+            if marked_count == expected_count:
                 print(f'\tAll {expected_count} subtask signals for eef "{eef_name}" were annotated.')
                 annotations.update(zip(signals, marked_subtask_action_indices, strict=True))
                 break
 
-            if not task_succeeded:
-                print("\tThe final task was not completed.")
-                return False
-
-            print(
-                f"\tOnly {len(marked_subtask_action_indices)} out of {expected_count} subtask signals"
-                f' for eef "{eef_name}" were annotated.'
-            )
+            print(f'\tReplay passed, but eef "{eef_name}" has {marked_count} marks; {expected_count} are required.')
             print(f'\tThe episode will be replayed again for re-marking subtask signals for eef "{eef_name}".\n')
 
     num_steps = len(episode.data["actions"])
@@ -605,7 +659,7 @@ def annotate_episode_in_auto_mode(
 
     task_succeeded = replay_episode(env, episode, success_term, on_step=sample_signals)
     if not task_succeeded:
-        print("\tThe final task was not completed.")
+        print("\tReplay failed the task success check.")
         return False
 
     num_steps = len(episode.data["actions"])
