@@ -2,7 +2,7 @@
 # Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 name: autodata-generate-datasets
-description: Generate amplified robot-demonstration datasets with NVIDIA AutoData. Record and annotate demonstrations, author task-descriptor / embodiment / environment-profile YAML, choose the right generation algorithm (MimicGen for single-arm, DexMimicGen for bimanual, SkillGen for single-arm, collision-aware motion-planned transitions), run parallel simulation generation with generate_dataset.py, and validate the resulting HDF5 datasets. Use when working with AutoData, MimicGen/DexMimicGen/SkillGen demonstration generation, task descriptors, or HDF5 robot-demo datasets in the Isaac Lab / Isaac Sim stack. Do not use for general Isaac Lab RL policy training, teleoperation hardware setup, or non-Isaac data pipelines.
+description: Generate amplified robot-demonstration datasets with NVIDIA AutoData. Record and annotate demonstrations, author task-descriptor / embodiment / environment-profile YAML, run generate_dataset.py, and validate the resulting HDF5 datasets. Use for MimicGen, DexMimicGen, SkillGen and ScheduleGen demonstration generation, including collision-aware multi-arm planning in the Isaac Lab / Isaac Sim stack. Do not use for general Isaac Lab RL policy training, teleoperation hardware setup, or non-Isaac data pipelines.
 ---
 
 # AutoData: Generate Datasets
@@ -15,7 +15,7 @@ demonstrations into large, diverse HDF5 datasets using parallel Isaac Lab simula
 
 Trigger this skill when the user asks to:
 
-- Generate or amplify a dataset with AutoData / MimicGen / DexMimicGen / SkillGen.
+- Generate or amplify a dataset with AutoData, MimicGen, DexMimicGen, SkillGen or ScheduleGen.
 - Record or annotate source demonstrations for data generation.
 - Author or edit a task-descriptor, embodiment, or environment-profile YAML.
 - Choose which generation algorithm or container an embodiment/task needs.
@@ -35,13 +35,15 @@ In the native uv environment (Linux x86_64 only), use `uv run --no-sync python` 
 If neither is available, tell the user to start the container or create the environment first:
 
 ```bash
-./docker/run_docker.sh        # default dev container
-./docker/run_docker.sh -c     # include cuRobo — REQUIRED for SkillGen
+./docker/run_docker.sh           # default dev container
+./docker/run_docker.sh -c        # cuRobo for SkillGen and ScheduleGen
 uv sync --locked                 # native uv environment
-uv sync --locked --group curobo  # include cuRobo — REQUIRED for SkillGen; see the installation guide
+uv sync --locked --group curobo  # native uv with cuRobo for SkillGen and ScheduleGen
 ```
 
-The first build can take up to ~30 minutes and requires an NGC login (`docker login nvcr.io`).
+For native cuRobo, follow the [installation guide](../../docs/pages/quickstart/installation.rst)
+to set up CUDA Toolkit 12.8 and `nvcc` before syncing.
+The first Docker build can take about 30 minutes and requires an NGC login (`docker login nvcr.io`).
 Do not attempt to provision hardware or set up either environment yourself — surface the requirement
 and let the user do it.
 
@@ -58,12 +60,9 @@ full decision guide.
 | Algorithm | Use for | Container |
 |-----------|---------|-----------|
 | `mimicgen` | Single-arm tasks (e.g. Franka cube stacking) | default (`./docker/run_docker.sh`) |
-| `dexmimicgen` | Coordinated multi-arm / bimanual tasks (e.g. GR-1, G1) | default |
-| `skillgen` | Single-arm Franka collision-aware, motion-planned transitions (current support) | cuRobo (`./docker/run_docker.sh -c`, or the uv `curobo` group) |
-
-SkillGen currently supports only single-arm Franka tasks with shipped cuRobo planner profiles. For bimanual tasks, use `dexmimicgen`; bimanual collision-aware planning is not available in the current release.
-
-SkillGen requires cuRobo (the `-c` container or the uv `curobo` group); the other two do not.
+| `dexmimicgen` | Coordinated arms without motion planning (e.g. GR-1 or G1 pick-and-place) | default |
+| `skillgen` | Collision-aware transitions for a single Franka arm | cuRobo |
+| `schedulegen` | Collision-aware planning and scheduling across arms (GR1T2 nut pouring) | cuRobo |
 
 ### Step 2 — Assemble the configuration
 
@@ -77,18 +76,22 @@ A generation run is driven by declarative YAML:
   `g1_ik_abs.yaml`).
 - **Environment profile** (optional) — apply a profile to create a task variant without
   defining a new simulation environment.
+- **Robot planning** (ScheduleGen only) — pass the planning groups and collision model
+  with `--robot_planning`. Keep the planner and environment profile for the same layout.
 
 Start from the shipped examples in `autodata_examples/` (`tasks/`, `embodiments/`,
 `env_profiles/`) and adapt rather than writing from scratch.
 
 ### Step 3 — Generate
 
-Use the bundled helper for generation. It respects `VIRTUAL_ENV` or `CONDA_PREFIX`, including the container's
-default `VIRTUAL_ENV=/opt/autodata/.venv`. On the host without an active environment, it prefers the repo's
-`.venv` over ambient Python. The replay helper uses the same selection.
-Required generation flags are `--alg`, `--task`, `--embodiment`, and `--input`.
-Use `--env-name`, `--output`, `--trials`, and `--num-envs` for a reproducible run. Full direct-CLI
-flag reference is in `references/cli-reference.md`.
+For **ScheduleGen**, use `scripts/generate_dataset.py` directly. Follow the
+[normal and cross generation and validation commands](references/cli-reference.md#schedulegen-gr1t2-nut-pouring).
+
+For MimicGen, DexMimicGen and SkillGen, use the bundled helper. It respects `VIRTUAL_ENV` or
+`CONDA_PREFIX`, including the container's default `VIRTUAL_ENV=/opt/autodata/.venv`. On the host
+without an active environment, it prefers the repo's `.venv` over ambient Python. The replay
+helper uses the same selection. The generation helper requires `--alg`, `--task`, `--embodiment`
+and `--input`. Use `--env-name`, `--output`, `--trials` and `--num-envs` for a reproducible run.
 
 Quickstart happy path (10 Franka cube-stacking demos with MimicGen):
 
@@ -105,8 +108,7 @@ skills/autodata-generate-datasets/scripts/run_generation.sh \
     --output ./datasets/generated_dataset_franka_quickstart.hdf5
 ```
 
-`--num_envs` controls how many Isaac Lab environments run in parallel; increase it (within GPU
-memory) to speed up generation. For SkillGen, make sure cuRobo is available (the `-c` container or the uv `curobo` group).
+The helper's `--num-envs` sets the number of parallel Isaac Lab environments.
 
 The bundled `skills/autodata-generate-datasets/scripts/run_generation.sh` helper validates the completed output
 automatically (see its `--help`).
@@ -143,22 +145,23 @@ If no annotated source dataset exists yet:
   `--task_descriptor`, `--embodiment`, `--input_file`, `--output_file`). Interactive controls:
   `N` play/resume, `B` pause, `S` mark a subtask signal, `Q` skip episode. Pass `--auto`
   (with `--viz none` supported) to annotate termination signals without keyboard input;
-  `--signal_obs_group` selects the observation group (default `subtask_terms`). SkillGen start
-  signals still require manual mode.
+  `--signal_obs_group` selects the observation group (default `subtask_terms`).
+  Mark skill starts manually for SkillGen and ScheduleGen.
+- For a raw GR1T2 nut-pouring recording, follow the
+  [manual annotation commands](../../docs/pages/workflows/schedulegen/step_2_annotate_demonstrations.rst).
+  Register the environment with `--external_callback autodata_examples.gr1t2_nut_pour:register`
+  and use the recording's physics backend and profile.
 
 ## Common Pitfalls
 
-- **No cuRobo for SkillGen** — SkillGen needs the cuRobo container (`-c`) or the uv `curobo` group; the
-  default container or uv environment will fail. See `references/algorithm-selection.md`.
-- **Bimanual task with `mimicgen`** — use `dexmimicgen` for coordinated multi-arm embodiments.
-- **Bimanual collision-aware planning** — not supported in the current release; do not select `skillgen`.
+- **Cross layout** — the GR1T2 cross planner checks the moving arm and hand groups, not the whole robot.
 - **Skipping validation** — always run `validate_dataset.py` before treating a dataset as ready.
 - **Malformed final subtask** — the last subtask in a task descriptor has no `subtask_term_signal`
   and a `[0, 0]` term offset (it ends the trajectory). Preserve that convention when editing.
 
 ## References
 
-- `references/algorithm-selection.md` — MimicGen vs DexMimicGen vs SkillGen decision guide.
+- `references/algorithm-selection.md` — choose an algorithm by arm count and planning needs.
 - `references/cli-reference.md` — condensed reference for the three CLI scripts and all flags.
 - `references/yaml-config-guide.md` — annotated task-descriptor / embodiment / env-profile fields.
 - `assets/franka_cube_stack.example.yaml` — copy-adaptable task-descriptor fixture.

@@ -14,8 +14,7 @@ Top-level fields (see `assets/franka_cube_stack.example.yaml`):
 
 - `name` — task name.
 - `description` — human-readable task description.
-- `algo` — the generation algorithm this descriptor is written for (`mimicgen`, `dexmimicgen`,
-  or `skillgen`).
+- `algo` — the generation algorithm this descriptor uses. Match it to `--alg` if you pass that flag.
 - `generation_policy` — run-level policy:
   - `name` — policy name.
   - `seed` — RNG seed for reproducibility.
@@ -48,9 +47,10 @@ Each subtask entry:
 
 ## Embodiment config
 
-Robot kinematics adapter (e.g. `franka_ik_rel.yaml`, `gr1_ik_abs.yaml`, `g1_ik_abs.yaml`).
-Match the embodiment to the algorithm: bimanual embodiments (GR-1, G1) pair with `dexmimicgen`;
-Franka pairs with `mimicgen` or, for the SkillGen variants, `franka_ik_rel_skillgen.yaml`.
+Match the robot kinematics adapter to the task. The GR-1 and G1 pick-and-place examples use
+`dexmimicgen`. Franka stacking uses `franka_ik_rel.yaml` or `franka_ik_rel_skillgen.yaml`.
+GR1T2 nut pouring uses `gr1t2_schedulegen.yaml` for both arms. Pass its
+[layout-specific planner](cli-reference.md#schedulegen-gr1t2-nut-pouring) separately with `--robot_planning`.
 
 ## Environment profile
 

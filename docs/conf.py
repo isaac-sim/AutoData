@@ -105,6 +105,6 @@ autodata_docs_config = {
     "released": released,
     "internal_git_url": "https://github.com/isaac-sim/AutoData.git",
     "external_git_url": "https://github.com/isaac-sim/AutoData.git",
-    "internal_code_link_base_url": "https://github.com/isaac-sim/AutoData/blob/main",
-    "external_code_link_base_url": "https://github.com/isaac-sim/AutoData/blob/main",
+    "internal_code_link_base_url": "https://github.com/isaac-sim/AutoData/blob",
+    "external_code_link_base_url": "https://github.com/isaac-sim/AutoData/blob",
 }
