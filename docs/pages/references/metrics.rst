@@ -17,47 +17,18 @@ missing, and only making the dataset again records them.
        --gate datasets/gate.yaml \
        --report_file datasets/generated_report.json
 
-The command prints a summary; ``--report_file`` writes the full report as JSON, including inputs, checks,
-warnings and metric results.
+The console summary counts valid episodes and computed metrics. With ``--gate``, it also
+shows which metrics passed or failed. ``--report_file`` writes the full report as JSON,
+including inputs, checks, warnings and metric results.
 
-.. code-block:: text
-
-   AutoData metrics · generated.hdf5 · run cc273b3f · source dataset_franka_annotated.hdf5
-   20/20 episodes valid · 11 computed · 5 not computed · gate failed on 1 of 2
-
-                                        Value   Source  Based on
-   VALIDITY
-     action_rotation_error        p95 8.34e-7  4.77e-7  4,803 poses
-     action_saturation                  4.06%       0%  4,803 steps
-   ✓ correctness_pass_rate               100%           20 episodes
-     final_success_rate                   95%           20 episodes
-     joint_limit_ratio           velocity 40%      10%  20 episodes
-     motion_smoothness           p95 142 m/s³  40 m/s³  4,743 poses
-   DIVERSITY
-     start_layout_spread               217 mm   222 mm  20 episodes
-     workspace_spread                 46.9 mm  44.7 mm  20 episodes
-   VIABILITY
-     demos_per_gpu_hour       863 demos/GPU-h           20 demos
-   ✗ generation_success_rate              40%           50 attempts · 95% CI 27.6–53.8%
-     time_to_dataset                    105 s           1 run
-
-   NOT COMPUTED
-     not reported by this algorithm: planning_failure_rate, planning_time
-     no camera streams: image_stream_pass_rate
-     no pose action is recorded as absolute: tracking_error
-     needs a --source annotated with --record_metric_inputs: annotation_pass_rate
-
-- The second line is the verdict: valid episodes, how many metrics were computed, and, with ``--gate``,
-  the gate, whose metrics are marked ✓ or ✗.
-- **Value** is the metric's value. A metric with several entries, such as the ``p50`` and ``p95``
-  percentiles of ``motion_smoothness`` or the ``velocity`` and ``acceleration`` shares of
-  ``joint_limit_ratio``, shows its primary entry, which a gate checks by default. The ✓ or ✗ mark gives the
-  result for the entry that the gate checks. The JSON report gives every entry. **Source** is the same metric
-  on the ``--source`` dataset's valid episodes. **Based on** is the sample count, with the 95% interval of a
-  metric that has one, such as ``generation_success_rate``, and, when some checks did not apply, how many
-  checks a pass rate rests on.
-- **Not computed** groups the metrics that do not apply by what would make them apply. A metric that
-  fails is listed under **Errors**; the other metrics are still computed.
+- **Value** shows the primary entry, such as ``p95`` for ``motion_smoothness``. For ``joint_limit_ratio``,
+  it shows both ``velocity`` and ``acceleration`` when available. The ✓ or ✗ mark applies only to the
+  entry the gate checks.
+- **Source** shows the same metric for valid episodes in the ``--source`` dataset.
+- **Based on** shows the sample count, the 95% interval when available, and how many checks
+  applied if some were skipped.
+- **Not computed** groups metrics by the reason they do not apply. **Errors** lists metrics
+  that failed to compute.
 
 The report reads the run named by the dataset's run id. A result file from another run, such as the
 earlier result of an interrupted rerun, is set aside with a warning, and the run is reported from its own
@@ -97,7 +68,7 @@ Gating
 ------
 
 ``--gate`` reads metric bounds from YAML and makes the command fail when one is violated.
-The example report uses these bounds in ``datasets/gate.yaml``:
+For example, create ``datasets/gate.yaml`` with these bounds:
 
 .. code-block:: yaml
 
@@ -125,9 +96,8 @@ Built-in metrics
 ``joint_limit_ratio`` counts an episode when a joint reaches ``NEAR_LIMIT`` times its datasheet limit at a
 recorded step. It reads ``states/articulation/<asset>/joint_velocity``, and the acceleration is the change of
 velocity between two recorded steps, divided by the control step (``dt`` × ``decimation``). The metric has one
-entry for each kind of limit that the embodiment gives, ``velocity`` and ``acceleration``. The summary shows
-``velocity`` when the embodiment gives it, and a gate without ``key`` checks it. Set ``key: acceleration`` to
-gate the other entry.
+entry for each kind of limit that the embodiment gives. A gate without ``key`` checks ``velocity``.
+Set ``key: acceleration`` to check acceleration instead.
 
 ``generation_success_rate`` and ``planning_failure_rate`` are stop-corrected. When generation reaches its
 target, it cancels the attempts that are still running, and the attempt log does not record them. Longer
