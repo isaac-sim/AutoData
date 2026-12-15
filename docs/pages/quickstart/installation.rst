@@ -30,7 +30,7 @@ On the host you need:
 Cloning the Repository
 ----------------------
 
-Isaac Lab and Isaac Lab-Arena are nested git submodules, so clone recursively:
+Clone the version of AutoData shown in this guide with its nested Isaac Lab and Isaac Lab-Arena submodules:
 
 :autodata_git_clone_code_block:
 
@@ -91,7 +91,7 @@ wheels and extension-cache packages to avoid installing a second simulator. Its 
 Inside Docker, ``uv run`` does not sync dependencies. Rebuild the image to update them rather than running
 ``uv sync``, which would install the native Sim wheels.
 
-For **SkillGen** workflows, use the cuRobo image instead. cuRobo compiles CUDA kernels for
+For **SkillGen** and **ScheduleGen**, use the cuRobo image instead. cuRobo compiles CUDA kernels for
 your GPU architecture (auto-detected via ``nvidia-smi``), so this build is slower and kept in
 a separate versioned image tag that coexists with the default one:
 
@@ -114,7 +114,7 @@ Useful flags of ``./docker/run_docker.sh``:
    * - Flag
      - Description
    * - ``-c``
-     - Include cuRobo (required for SkillGen). Auto-detects the GPU arch; override with the
+     - Include cuRobo (required for SkillGen and ScheduleGen). Auto-detects the GPU arch; override with the
        ``TORCH_CUDA_ARCH_LIST`` env var.
    * - ``-d <dir>``
      - Host datasets directory to mount at ``/datasets`` (default ``$HOME/datasets``).
@@ -141,7 +141,7 @@ on the host, outside the development container:
    git submodule update --init --recursive
    ./docker/run_docker.sh -r
 
-For SkillGen, use ``./docker/run_docker.sh -c -r`` instead. The current image tags are
+For SkillGen and ScheduleGen, use ``./docker/run_docker.sh -c -r`` instead. The current image tags are
 ``autodata:sim-6.1.0`` and ``autodata:sim-6.1.0-curobo``. A rebuild does not replace an already
 running container. Finish its work, stop the matching container with
 ``docker stop autodata-sim-6.1.0`` or ``docker stop autodata-sim-6.1.0-curobo``, and rerun the
@@ -227,7 +227,7 @@ writers.
 Optional cuRobo for uv
 ^^^^^^^^^^^^^^^^^^^^^^
 
-SkillGen additionally needs cuRobo and a **CUDA Toolkit 12.8** installation containing ``nvcc``. cuRobo
+SkillGen and ScheduleGen need cuRobo and a **CUDA Toolkit 12.8** installation containing ``nvcc``. cuRobo
 compiles CUDA kernels for the GPU's compute capability against the environment's PyTorch. Install the toolkit
 using NVIDIA's `CUDA installation guide <https://docs.nvidia.com/cuda/cuda-installation-guide-linux/>`__, then run
 the following at the repository root. Adjust ``CUDA_HOME`` if your toolkit is installed elsewhere:
@@ -341,7 +341,7 @@ is active. Substitute your checkout path for the Docker-only ``/workspaces/autod
 Optional cuRobo for Conda
 ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-SkillGen additionally needs cuRobo and a **CUDA Toolkit 12.8** installation containing ``nvcc``.
+SkillGen and ScheduleGen need cuRobo and a **CUDA Toolkit 12.8** installation containing ``nvcc``.
 Install the toolkit using NVIDIA's
 `CUDA installation guide <https://docs.nvidia.com/cuda/cuda-installation-guide-linux/>`_, then
 run the following in the activated AutoData environment. Adjust ``CUDA_HOME`` if your toolkit

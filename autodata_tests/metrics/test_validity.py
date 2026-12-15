@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from autodata_metrics import REGISTERED_METRICS, build_report
+from autodata_metrics import REGISTERED_METRICS, build_report, format_report, gate_results
 from autodata_metrics.validity import FROZEN_SECONDS
 
 
@@ -229,23 +229,28 @@ def test_joint_limit_ratio_baseline_fills_what_its_source_entry_lacks_from_the_r
     }
     source = {
         "run_id": "a",
-        "exported_episodes": 1,
+        "exported_episodes": 2,
         "joints": {"names": ["j1"]},
         "hardware_limits": {"velocity": {"j1": 1.0}},
     }
-    episode = {"actions": np.zeros((3, 7)), "states/articulation/robot/joint_velocity": np.array([[0.0], [1.0], [1.0]])}
+    velocity_path = "states/articulation/robot/joint_velocity"
+    episode = {"actions": np.zeros((3, 7)), velocity_path: np.array([[0.0], [1.0], [1.0]])}
+    steady = {**episode, velocity_path: np.ones((3, 1))}
 
     report = build_report(
         _write(tmp_path / "d.hdf5", [episode], run),
-        source=_write(tmp_path / "s.hdf5", [episode], source),
+        source=_write(tmp_path / "s.hdf5", [episode, steady], source),
         metrics=_metrics("joint_limit_ratio"),
     )
 
     row = report["metrics"]["joint_limit_ratio"]
     assert (row["value"], row["baseline"]) == (
         {"velocity": 0.0, "acceleration": 1.0},
-        {"velocity": 1.0, "acceleration": 1.0},
+        {"velocity": 1.0, "acceleration": 0.5},
     )
+    assert gate_results(report, {"joint_limit_ratio": {"max": 0}}) == {"joint_limit_ratio": None}
+    line = next(line for line in format_report(report).splitlines() if "joint_limit_ratio" in line)
+    assert "velocity 0%, acceleration 100% velocity 100%, acceleration 50%" in " ".join(line.split())
 
 
 def test_joint_limit_ratio_compares_velocity_and_acceleration_with_the_datasheet(tmp_path):

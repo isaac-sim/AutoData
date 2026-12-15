@@ -41,13 +41,13 @@ Configuration Files
    * - File
      - Purpose
    * - :autodata_code_link:`<autodata_examples/tasks/gr1t2_nut_pour_schedulegen.yaml>`
-     - Subtasks, segment providers, grasp/release events, task order and scheduling options.
+     - Task descriptor: subtasks, segment providers, grasp/release events, task order and scheduling options.
    * - :autodata_code_link:`<autodata_examples/embodiments/gr1t2_schedulegen.yaml>`
      - End-effector observations, pose targets, hand joints and the 36-value action layout.
    * - :autodata_code_link:`<autodata_examples/embodiments/gr1t2_planning.yaml>`
      - Arm joint groups, tool frames, robot collision geometry and cuRobo settings.
-   * - `Environment profile <https://github.com/isaac-sim/AutoData/blob/main/autodata_examples/env_profiles/gr1t2_nut_pour_schedulegen.yaml>`_
-     - Object placement/randomization, controller settings, object properties and front view.
+   * - :autodata_code_link:`<autodata_examples/env_profiles/gr1t2_nut_pour_schedulegen.yaml>`
+     - Normal environment profile: object placement, controller settings, object properties and front view.
 
 Generate the Normal Layout
 --------------------------
@@ -117,8 +117,11 @@ path is convenient for local checks; choose a new path for data you intend to re
 Try the Cross Layout
 --------------------
 
-The fixed-waist cross layout increases overlap between the arms' paths. Use the same
-annotated source and task descriptor, replacing these arguments together:
+The fixed-waist cross layout increases overlap between the arms' paths. Keep the same
+annotated source and task descriptor. Pair the cross planner
+:autodata_code_link:`<autodata_examples/embodiments/gr1t2_cross_planning.yaml>` with the environment profile
+:autodata_code_link:`<autodata_examples/env_profiles/gr1t2_nut_pour_schedulegen_cross_overlap.yaml>`.
+Replace these arguments together:
 
 .. code-block:: bash
 
