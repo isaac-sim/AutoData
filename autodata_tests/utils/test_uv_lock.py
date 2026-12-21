@@ -22,7 +22,7 @@ AHEAD_OF_ARENA = {
     "azure-identity": "1.16.1",  # GHSA-m5vv-6r4h-3vj9
     "certifi": "2026.11.20",  # GHSA-6q48-6c7w-9gw2; 2026.10.18 removed all emSign roots.
     "click": "8.5.1",  # BDSA-2026-8730
-    "filelock": "4.2.12",  # GHSA-v4x8-3wr5-3wq8
+    "filelock": "4.3.0",  # GHSA-22wc-j8c9-7gxg and 29 more filelock advisories fixed in 4.3.0.
     "fsspec": "2026.6.0",  # GHSA-27vj-qcqg-25rc
     "gitpython": "3.2.1",  # GHSA-83vg-56qc-22m7
     "hydra-core": "1.3.8",  # GHSA-wf6j-7hvr-gr93
