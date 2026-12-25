@@ -310,6 +310,24 @@ def test_add_episode_missing_datagen_info_error():
         pool._add_episode(bad)
 
 
+def test_reject_first_start_offset_that_can_empty_first_subtask():
+    task = _mimicgen_task()
+    task.get_subtasks("franka")[0].first_subtask_start_offset_range = (0, 5)
+    with pytest.raises(AssertionError, match="subtask 0 empty in worst case"):
+        _pool(task)._add_episode(_mimicgen_episode(actions_len=10, term_edge=4))
+
+
+def test_skillgen_combines_first_start_and_skill_offsets():
+    task = _skillgen_task()
+    first = task.get_subtasks("franka")[0]
+    first.first_subtask_start_offset_range = (0, 2)
+    first.algo_params.subtask_start_offset_range = (0, 2)
+    # The recorded interval is [1, 5). Each offset fits alone, together they may empty it.
+    pool = _pool(task, uses_start_signals=True)
+    with pytest.raises(AssertionError, match="subtask 0 empty in worst case"):
+        pool._add_episode(_skillgen_episode(actions_len=10, start_edges=(1, 6), term_edges=(4, 8)))
+
+
 def test_add_episode_rejects_offset_that_overlaps_in_worst_case():
     # Subtask 0's large term offset makes its worst-case boundary run past subtask 1's end.
     pool = _pool(_mimicgen_task(term_offset_first=(0, 5)))

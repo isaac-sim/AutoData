@@ -311,10 +311,13 @@ class DataGenInfoPool:
         """Sanity-check that the worst-case randomized boundaries stay non-empty and non-overlapping."""
         start_offsets = self.subtask_start_offset_ranges[eef_name]
         term_offsets = self.subtask_term_offset_ranges[eef_name]
+        first_start_max = self.task_descriptor.get_subtasks(eef_name)[0].first_subtask_start_offset_range[1]
 
         if self.uses_start_signals:
             for i, (s, e) in enumerate(boundaries):
-                assert s + start_offsets[i][1] < e + term_offsets[i][0], f"subtask {i} empty in worst case"
+                # The generator adds both offsets to the first skill's recorded start.
+                start_max = s + start_offsets[i][1] + (first_start_max if i == 0 else 0)
+                assert start_max < e + term_offsets[i][0], f"subtask {i} empty in worst case"
                 if i == len(boundaries) - 1:
                     break
                 # The end is exclusive, so the next skill can start at that index.
@@ -322,6 +325,8 @@ class DataGenInfoPool:
                     e + term_offsets[i][1] <= boundaries[i + 1][0] + start_offsets[i + 1][0]
                 ), f"subtasks {i} and {i + 1} overlap in worst case"
         else:
+            first_start, first_end = boundaries[0]
+            assert first_start + first_start_max < first_end + term_offsets[0][0], "subtask 0 empty in worst case"
             for i in range(1, len(boundaries)):
                 prev_max = term_offsets[i - 1][1]
                 assert boundaries[i - 1][1] + prev_max < boundaries[i][1] + term_offsets[i][0], (
