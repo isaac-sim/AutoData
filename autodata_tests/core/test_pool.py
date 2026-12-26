@@ -310,6 +310,28 @@ def test_add_episode_missing_datagen_info_error():
         pool._add_episode(bad)
 
 
+def test_reject_first_start_offset_that_can_empty_first_subtask():
+    task = _mimicgen_task()
+    task.get_subtasks("franka")[0].first_subtask_start_offset_range = (0, 5)
+    pool = _pool(task)
+    with pytest.raises(AssertionError, match="subtask 0 empty in worst case"):
+        pool._add_episode(_mimicgen_episode(actions_len=10, term_edge=4))
+    assert pool.num_datagen_infos == 0
+    assert pool.demo_keys == ()
+    assert pool.subtask_boundaries == {}
+
+
+def test_skillgen_combines_first_start_and_skill_offsets():
+    task = _skillgen_task()
+    first = task.get_subtasks("franka")[0]
+    first.first_subtask_start_offset_range = (0, 2)
+    first.algo_params.subtask_start_offset_range = (0, 2)
+    # The recorded interval is [1, 5). Each offset fits alone, together they may empty it.
+    pool = _pool(task, uses_start_signals=True)
+    with pytest.raises(AssertionError, match="subtask 0 empty in worst case"):
+        pool._add_episode(_skillgen_episode(actions_len=10, start_edges=(1, 6), term_edges=(4, 8)))
+
+
 def test_add_episode_rejects_offset_that_overlaps_in_worst_case():
     # Subtask 0's large term offset makes its worst-case boundary run past subtask 1's end.
     pool = _pool(_mimicgen_task(term_offset_first=(0, 5)))
@@ -320,6 +342,31 @@ def test_add_episode_rejects_offset_that_overlaps_in_worst_case():
 # ---------------------------------------------------------------------------------------------------
 # Multi-EEF (bimanual): each EEF's boundaries are parsed independently from its own term signal
 # ---------------------------------------------------------------------------------------------------
+def test_rejected_second_eef_leaves_pool_unchanged():
+    task = _dexmimicgen_task()
+    task.get_subtasks("right")[0].first_subtask_start_offset_range = (0, 5)
+    pool = DataGenInfoPool(
+        task_descriptor=task,
+        embodiment_adapter=_bimanual_adapter(),
+        device="cpu",
+        uses_start_signals=False,
+    )
+    pool._add_episode(_dexmimicgen_episode(right_edge=6))
+    first = pool.datagen_infos[0]
+
+    # The left arm is valid, but the right arm's first interval [0, 5) could become empty.
+    with pytest.raises(AssertionError, match="subtask 0 empty in worst case"):
+        pool._add_episode(_dexmimicgen_episode(right_edge=4), demo_key="retry")
+
+    assert pool.datagen_infos == [first]
+    assert pool.demo_keys == ("demo_0",)
+    assert pool.subtask_boundaries == {"left": [[(0, 5), (5, 10)]], "right": [[(0, 7), (7, 10)]]}
+
+    pool._add_episode(_dexmimicgen_episode(right_edge=5), demo_key="retry")
+    assert pool.demo_keys == ("demo_0", "retry")
+    assert pool.num_datagen_infos == len(pool.subtask_boundaries["left"]) == len(pool.subtask_boundaries["right"]) == 2
+
+
 def test_add_episode_parses_per_eef_boundaries_for_bimanual():
     pool = DataGenInfoPool(
         task_descriptor=_dexmimicgen_task(),

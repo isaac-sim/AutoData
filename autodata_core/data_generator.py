@@ -201,7 +201,7 @@ class DataGenerator:
 
             first_start_offsets = np.random.randint(
                 low=eef_subtasks[0].first_subtask_start_offset_range[0],
-                high=eef_subtasks[0].first_subtask_start_offset_range[0] + 1,
+                high=eef_subtasks[0].first_subtask_start_offset_range[1] + 1,
                 size=boundaries.shape[0],
             )
             boundaries[:, 0, 0] += first_start_offsets
