@@ -221,12 +221,16 @@ class DataGenInfoPool:
             while (demo_key := f"demo_{index}") in self._demo_keys:
                 index += 1
         assert demo_key not in self._demo_keys, f"duplicate source demo key {demo_key!r}"
+
+        # A failure on any arm must leave the episode and all boundary lists unchanged.
+        parsed_boundaries = {
+            eef_name: self._parse_subtask_boundaries(eef_name, ep_datagen_info, ep_grp)
+            for eef_name in self.subtask_term_signal_names
+        }
         self._datagen_infos.append(ep_datagen_info)
         self._demo_keys.append(demo_key)
-
-        for eef_name in self.subtask_term_signal_names.keys():
-            self._subtask_boundaries.setdefault(eef_name, [])
-            self._subtask_boundaries[eef_name].append(self._parse_subtask_boundaries(eef_name, ep_datagen_info, ep_grp))
+        for eef_name, boundaries in parsed_boundaries.items():
+            self._subtask_boundaries.setdefault(eef_name, []).append(boundaries)
 
     def _parse_subtask_boundaries(
         self,
