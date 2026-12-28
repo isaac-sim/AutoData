@@ -4,6 +4,6 @@ sphinx_copybutton==0.5.2
 sphinx_tabs==3.4.7
 nvidia-sphinx-theme==0.0.8
 snowballstemmer==2.2.0
-# Matches the setuptools version in uv.lock; torch 2.11 requires setuptools<82.
-setuptools==81.0.0
+# Docs-only environment, so not bound by torch 2.11's setuptools<82 cap in uv.lock; 84.2.1 fixes nSpect's setuptools findings.
+setuptools==84.2.1
 sphinx_design==0.6.1
