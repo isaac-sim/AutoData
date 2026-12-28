@@ -41,6 +41,10 @@ AHEAD_OF_ARENA = {
     "yarl": "1.25.1",  # aiohttp 3.14.5 requires it.
     "tensordict": "0.15.7",  # Arena's 0.13.0 pulls in orjson.
 }
+# Indirect dependencies that AutoData pins at the version Arena's lock has, so that nSpect sees an exact pin.
+PINNED_AT_ARENA = {
+    "setuptools": "81.0.0",  # torch 2.11 requires setuptools<82.
+}
 RESTORE = "uv lock " + " ".join(f"--upgrade-package {name}=={version}" for name, version in AHEAD_OF_ARENA.items())
 RESEED = f"cp submodules/IsaacLab-Arena/uv.lock uv.lock && uv lock && {RESTORE}"
 
@@ -105,6 +109,21 @@ def test_listed_packages_stay_ahead_of_arena():
     )
 
 
+def test_pinned_packages_match_arena():
+    autodata = _resolution(ROOT / "uv.lock")
+    arena = _resolution(ARENA / "uv.lock")
+    moved = {
+        name: [locked for locked, _ in arena.get(name, [])]
+        for name, version in PINNED_AT_ARENA.items()
+        if [locked for locked, _ in arena.get(name, [])] != [version]
+        or [locked for locked, _ in autodata.get(name, [])] != [version]
+    }
+    assert not moved, (
+        "Arena's lock has these versions. Update their pins in PINNED_AT_ARENA and [tool.uv] override-dependencies in "
+        f"pyproject.toml, then run `uv lock --upgrade-package <name>==<version>`: {moved}"
+    )
+
+
 def test_resolver_settings_mirror_arena():
     autodata = _load(ROOT / "pyproject.toml")["tool"]["uv"]
     arena = _load(ARENA / "pyproject.toml")["tool"]["uv"]
@@ -113,7 +132,7 @@ def test_resolver_settings_mirror_arena():
         arena["prerelease"] = "if-necessary"
     for key in ("override-dependencies", "constraint-dependencies"):
         # An AutoData entry for a listed package replaces Arena's entries for it; Arena's other entries still count.
-        replaced = {_name(entry) for entry in autodata[key]} & AHEAD_OF_ARENA.keys()
+        replaced = {_name(entry) for entry in autodata[key]} & (AHEAD_OF_ARENA.keys() | PINNED_AT_ARENA.keys())
         for settings in (autodata, arena):
             settings[key] = [entry for entry in settings[key] if _name(entry) not in replaced]
     for key in ("environments", "prerelease", "index-strategy", "override-dependencies", "constraint-dependencies"):
