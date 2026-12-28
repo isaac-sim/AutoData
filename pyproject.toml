@@ -76,12 +76,6 @@ override-dependencies = [
     "pydantic-core==2.50.5",
     "typing-inspection==0.4.4",
     "click==8.5.1",
-    # setuptools is only an indirect dependency (torch, tensorboard, dash, hidapi, osqp), so pin it explicitly at
-    # Arena's locked version; nSpect flags it as unpinned otherwise. torch 2.11 requires setuptools<82, so newer
-    # setuptools releases need a torch (and Isaac Lab/Arena) upgrade that lifts that cap. To update, raise this pin
-    # and PINNED_AT_ARENA in autodata_tests/utils/test_uv_lock.py, then run
-    # `uv lock --upgrade-package setuptools==<version>` and `uv lock --check`.
-    "setuptools==81.0.0",
 ]
 constraint-dependencies = [
     "pin-pink==3.3.0",

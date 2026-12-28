@@ -39,7 +39,6 @@ overrides = [
     { name = "pydantic-core", specifier = "==2.50.5" },
     { name = "requests", specifier = "==2.33.1" },
     { name = "s3transfer", specifier = "==0.14.0" },
-    { name = "setuptools", specifier = "==81.0.0" },
     { name = "torch", specifier = "==2.11.0", index = "https://download.pytorch.org/whl/cu128" },
     { name = "torchaudio", specifier = "==2.11.0", index = "https://download.pytorch.org/whl/cu128" },
     { name = "torchvision", specifier = "==0.26.0", index = "https://download.pytorch.org/whl/cu128" },
