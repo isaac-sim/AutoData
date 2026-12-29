@@ -89,6 +89,25 @@ def test_valid_mimicgen_construction():
     _assert_constructed(generator, datastream, algorithm)
 
 
+@pytest.mark.parametrize(
+    "bounds,upper,expected",
+    [((2, 9), False, 2), ((2, 9), True, 9), ((3, 3), True, 3), ((0, 0), True, 0)],
+)
+def test_first_subtask_start_offset_endpoints(monkeypatch, bounds, upper, expected):
+    first = dataclasses.replace(_subtask("grasp"), first_subtask_start_offset_range=bounds)
+    stream = _MockDatastream({"arm": [first, _subtask("")]})
+    stream.source_pool.subtask_boundaries["arm"] = [[(0, 12), (12, 16)]]
+    generator = DataGenerator(datastream=stream, algorithm=MimicGen())
+
+    # Choose each reachable endpoint deterministically. NumPy's high is exclusive.
+    def sample_endpoint(low, high, size):
+        return np.full(size, high - 1 if upper else low, dtype=np.int64)
+
+    monkeypatch.setattr(np.random, "randint", sample_endpoint)
+    result = generator.randomize_subtask_boundaries()
+    np.testing.assert_array_equal(result["arm"], [[[expected, 12], [12, 16]]])
+
+
 def test_valid_dexmimicgen_construction():
     datastream = _MockDatastream({"left": [_subtask("l")], "right": [_subtask("r")]})
     algorithm = DexMimicGen()
