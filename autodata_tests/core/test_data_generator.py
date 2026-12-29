@@ -16,11 +16,12 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from autodata_core.algorithms import DexMimicGen, MimicGen, SkillGen
+from autodata_core.algorithms import DexMimicGen, MimicGen, SkillGen, get_algorithm
 from autodata_core.data_generator import DataGenerator, GenerationResult, _EEFGenerationState
 from autodata_core.datagen_info import DatagenInfo
 from autodata_core.waypoint import MultiWaypoint, Waypoint
 from autodata_interfaces.tasks.generation_policy_spec import GenerationPolicy
+from autodata_interfaces.tasks.subtask_constraint_spec import SubtaskConstraint, SubTaskConstraintType
 from autodata_interfaces.tasks.subtask_spec import MimicGenSubtaskAlgoParams, Subtask
 
 
@@ -387,3 +388,85 @@ def test_generation_loop_fills_free_environments_within_exact_budget_and_holds_i
     assert stats["num_failures"] == expected_attempts - expected_success
     assert not pending
     assert env.positions.tolist() == moved
+
+
+@pytest.mark.parametrize(
+    "algorithm, object_refs, per_subtask, per_arm, coordinated, expected",
+    [
+        ("mimicgen", {"left": "012"}, False, False, None, {"left": [0, 0, 0]}),
+        ("mimicgen", {"left": "012"}, True, False, None, {"left": [0, 1, 2]}),
+        ("skillgen", {"left": "012"}, True, False, None, {"left": [0, 1, 2]}),
+        ("dexmimicgen", {"left": "012", "right": "221"}, False, False, None, {"left": [0, 0, 0], "right": [0, 0, 0]}),
+        ("dexmimicgen", {"left": "012", "right": "221"}, False, True, None, {"left": [0, 0, 0], "right": [2, 2, 2]}),
+        ("dexmimicgen", {"left": "012", "right": "221"}, True, False, None, {"left": [0, 2, 1], "right": [0, 2, 1]}),
+        ("dexmimicgen", {"left": "012", "right": "221"}, True, True, None, {"left": [0, 1, 2], "right": [2, 2, 1]}),
+        # Left subtask 1 replays the demo of right subtask 2 instead of the one shared for index 1.
+        (
+            "dexmimicgen",
+            {"left": "012", "right": "221"},
+            True,
+            False,
+            (("left", 1), ("right", 2)),
+            {"left": [0, 1, 1], "right": [0, 2, 1]},
+        ),
+    ],
+)
+def test_source_demo_is_reselected_per_subtask_and_shared_unless_per_arm(
+    monkeypatch, algorithm, object_refs, per_subtask, per_arm, coordinated, expected
+):
+    # Object i has the same pose in the scene and in demo i only, so demo i is its nearest neighbor.
+    # The right EEF is two subtasks ahead before the left EEF finishes its first one.
+    subtask_lengths = {"left": 8, "right": 2}
+    subtasks = {name: [_subtask("s"), _subtask("s"), _subtask("")] for name in object_refs}
+    for name, refs in object_refs.items():
+        for subtask, object_ref in zip(subtasks[name], refs, strict=True):
+            subtask.object_ref = object_ref
+            subtask.selection_strategy = "nearest_neighbor_object"
+            subtask.selection_strategy_kwargs = {"nn_k": 1}
+    steps = torch.arange(24)
+    near = torch.eye(4).repeat(24, 1, 1)
+    far = near.clone()
+    far[:, 0, 3] = 10.0
+
+    constraints = [SubtaskConstraint(coordinated, SubTaskConstraintType.COORDINATION)] if coordinated else []
+    datastream = _MockDatastream(subtasks, constraints)
+    datastream.generation_policy = GenerationPolicy(select_src_per_subtask=per_subtask, select_src_per_arm=per_arm)
+    datastream.source_pool.datagen_infos = [
+        DatagenInfo(
+            eef_pose=dict.fromkeys(object_refs, near),
+            object_poses={str(i): near if i == demo else far for i in range(3)},
+            target_eef_pose=dict.fromkeys(object_refs, near),
+            passthrough_action=dict.fromkeys(object_refs, torch.stack([torch.full_like(steps, demo), steps], dim=1)),
+        )
+        for demo in range(3)
+    ]
+    datastream.source_pool.subtask_boundaries = {
+        name: [[(i * subtask_lengths[name], (i + 1) * subtask_lengths[name]) for i in range(3)]] * 3
+        for name in object_refs
+    }
+    datastream.get_subtask = lambda eef_name, index: subtasks[eef_name][index]
+    datastream.num_subtasks = lambda eef_name: 3
+    datastream.get_object_poses = lambda env_ids: {str(i): near[:1] for i in range(3)}
+    datastream.get_robot_eef_pose = lambda env_ids, eef_name: near[:1]
+    datastream.get_expected_attached_object = lambda eef_name, subtask_index: None
+    planner = Mock(config=None, step_size=None)
+    planner.get_planned_poses.return_value = [near[0]]
+    kwargs = {"motion_planners": {0: planner}} if algorithm == "skillgen" else {}
+    generator = DataGenerator(datastream, get_algorithm(algorithm, **kwargs))
+    monkeypatch.setattr(generator, "_reset_environment_for_generation", AsyncMock(return_value=(torch.tensor([0]), {})))
+    replayed = {name: [None] * 3 for name in object_refs}
+
+    async def execute(multi_waypoint, **kwargs):
+        for name, waypoint in multi_waypoint.waypoints.items():
+            demo, step = waypoint.passthrough_action[name].tolist()
+            replayed[name][step // subtask_lengths[name]] = demo
+        return True
+
+    monkeypatch.setattr(MultiWaypoint, "execute", execute)
+    asyncio.run(
+        generator.generate(
+            0, None, env_reset_queue=asyncio.Queue(), env_action_queue=asyncio.Queue(), export_demo=False
+        )
+    )
+
+    assert replayed == expected
