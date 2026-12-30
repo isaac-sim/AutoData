@@ -23,7 +23,7 @@ from isaaclab.managers import TerminationTermCfg
 
 from autodata_core.algorithms import GenerationAlgorithm
 from autodata_core.datagen_info import DatagenInfo
-from autodata_core.selection_strategy import make_selection_strategy
+from autodata_core.selection_strategy import RandomStrategy, make_selection_strategy
 from autodata_core.transforms import (
     get_delta_pose_with_scheme,
     transform_source_data_segment_using_delta_object_pose,
@@ -328,6 +328,13 @@ class DataGenerator:
         else:
             source_demo_indices = self._source_demo_indices
 
+        strategy = make_selection_strategy(selection_strategy_name)
+        # A single uniform draw needs only the pool size. Registered overrides
+        # and ranked selections still receive the full subtask slices below.
+        if type(strategy) is RandomStrategy and max_candidates == 1 and not selection_strategy_kwargs:
+            selected = strategy.sample_index(len(source_demo_indices))
+            return (source_demo_indices[selected],)
+
         src_subtask_datagen_infos: list[DatagenInfo] = []
         for source_demo_index in source_demo_indices:
             src_ep = self.src_demo_datagen_info_pool.datagen_infos[source_demo_index]
@@ -352,7 +359,6 @@ class DataGenerator:
                 )
             )
 
-        strategy = make_selection_strategy(selection_strategy_name)
         kwargs = selection_strategy_kwargs or {}
         strategy_args = dict(
             eef_pose=eef_pose,

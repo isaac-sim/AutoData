@@ -246,6 +246,27 @@ def test_rigid_reference_requires_source_object_pose_at_setup(object_poses):
         DataGenerator(datastream, MimicGen())
 
 
+@pytest.mark.parametrize("demo_keys, indices", [(None, [0, 1, 2]), (["c", "a"], [2, 0])])
+def test_single_random_selection_uses_only_pool_size(demo_keys, indices):
+    datastream = _MockDatastream({"franka": [_subtask("")]})
+    datastream.source_pool.demo_keys = ["a", "b", "c"]
+    # Opaque entries catch attempts to materialize any subtask tensors.
+    datastream.source_pool.datagen_infos = [object() for _ in range(3)]
+    generator = DataGenerator(datastream, MimicGen(), demo_keys=demo_keys)
+    boundaries = np.tile([0, 2], (3, 1))
+
+    with torch.random.fork_rng(devices=[]):
+        torch.random.default_generator.manual_seed(42)
+        expected = [indices[torch.randint(len(indices), (1,)).item()] for _ in range(12)]
+        expected_state = torch.get_rng_state()
+        torch.random.default_generator.manual_seed(42)
+        actual = [
+            generator.select_source_demo("franka", torch.eye(4), None, boundaries, None, "random") for _ in range(12)
+        ]
+        assert actual == expected
+        assert torch.equal(torch.get_rng_state(), expected_state)
+
+
 def test_source_selection_preserves_positional_arguments():
     subtask = _subtask("")
     subtask.object_ref = "cube"
