@@ -440,7 +440,11 @@ class DataGenerator:
 
         is_first_subtask = subtask_ind == 0
         need_selection = is_first_subtask or policy.select_src_per_subtask
-        if not policy.select_src_per_arm:
+        is_multi_arm = len(self.datastream.get_eef_names()) > 1
+        # select_src_per_arm has no effect with a single EEF, where only select_src_per_subtask counts.
+        reselect = policy.select_src_per_arm if is_multi_arm else policy.select_src_per_subtask
+        if not reselect:
+            # Keep a demo that is already selected for the episode, also one preselected by ScheduleGen's source anchor.
             need_selection = need_selection and selected_src_demo_inds[eef_name] is None
 
         use_delta_transform, coord_transform_scheme = self._resolve_coordination_for_subtask(
@@ -821,18 +825,13 @@ class DataGenerator:
         runtime_constraints = self._build_runtime_subtask_constraints()
         eef_states = self._initialize_eef_states()
         selected_src_demo_inds: dict[str, int | None] = {name: None for name in self.datastream.get_eef_names()}
-        generation_policy = self.datastream.get_generation_policy()
-        share_src_demo_per_subtask = (
-            generation_policy.select_src_per_subtask and not generation_policy.select_src_per_arm
-        )
-        # Source demo that the EEFs share for each subtask index.
-        shared_src_demo_inds: dict[int, int | None] = {}
         buffers = _GenerationBuffers()
 
         randomized_subtask_boundaries: dict[str, np.ndarray] | None = None
         prev_pool_size = 0
         was_navigating = False
         navigation_hold_steps = 0
+        generation_policy = self.datastream.get_generation_policy()
 
         while True:
             await asyncio.sleep(0)
@@ -848,12 +847,6 @@ class DataGenerator:
                     if eef_state.subtasks_done or eef_state.subtask_step_index is not None:
                         continue
 
-                    subtask_ind = eef_state.current_subtask_index
-                    if share_src_demo_per_subtask:
-                        # Drop the previous subtask's source demo. The first EEF to reach a subtask index
-                        # selects a new one and the others reuse it, unless a coordination constraint
-                        # dictates the demo.
-                        selected_src_demo_inds[eef_name] = shared_src_demo_inds.get(subtask_ind)
                     result = self.algorithm.plan_subtask_trajectory(
                         data_generator=self,
                         env_id=env_id,
@@ -870,8 +863,6 @@ class DataGenerator:
                             success=False,
                             extras=self.algorithm.attempt_extras(eef_states.values()),
                         )
-                    if share_src_demo_per_subtask:
-                        shared_src_demo_inds.setdefault(subtask_ind, selected_src_demo_inds[eef_name])
                     next_trajectory, _is_motion_plan = result
                     eef_state.current_trajectory = next_trajectory
                     eef_state.subtask_step_index = 0

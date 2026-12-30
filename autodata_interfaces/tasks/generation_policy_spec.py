@@ -37,9 +37,10 @@ class GenerationPolicy:
     Segment stitching parameters:
         select_src_per_subtask: If True, re-select a source demo for every subtask. If False, the
             first subtask's selection sticks for the rest of the episode.
-        select_src_per_arm: If True, each EEF picks its own source demo. If False, all EEFs share
-            the source demo selected by the first arm to choose. With ``select_src_per_subtask``,
-            this applies to each subtask index separately.
+        select_src_per_arm: Only applies to multi-arm tasks. If True, each EEF picks its own source
+            demo. If False, all EEFs share the source demo selected by the first arm to choose, for
+            the rest of the episode. For single-arm tasks, ``select_src_per_subtask`` alone determines
+            whether a source demo is re-selected for each subtask.
         source_selection_anchor: Explicit ``"<eef>.<subtask>"`` used to rank one shared episode
             source independently of EEF declaration order. ``None`` retains ordinary selection.
         source_demo_keys: Ordered subset of loaded source episodes eligible for selection. ``None``

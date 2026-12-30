@@ -21,7 +21,7 @@ generation_policy:
   task_name: null
   use_skillgen: true
   use_navigation_controller: false
-  select_src_per_subtask: true
+  select_src_per_subtask: false
   select_src_per_arm: false
   transform_first_robot_pose: false
   interpolate_from_last_target_pose: true

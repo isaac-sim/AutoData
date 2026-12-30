@@ -390,33 +390,12 @@ def test_generation_loop_fills_free_environments_within_exact_budget_and_holds_i
     assert env.positions.tolist() == moved
 
 
-@pytest.mark.parametrize(
-    "algorithm, object_refs, per_subtask, per_arm, coordinated, expected",
-    [
-        ("mimicgen", {"left": "012"}, False, False, None, {"left": [0, 0, 0]}),
-        ("mimicgen", {"left": "012"}, True, False, None, {"left": [0, 1, 2]}),
-        ("skillgen", {"left": "012"}, True, False, None, {"left": [0, 1, 2]}),
-        ("dexmimicgen", {"left": "012", "right": "221"}, False, False, None, {"left": [0, 0, 0], "right": [0, 0, 0]}),
-        ("dexmimicgen", {"left": "012", "right": "221"}, False, True, None, {"left": [0, 0, 0], "right": [2, 2, 2]}),
-        ("dexmimicgen", {"left": "012", "right": "221"}, True, False, None, {"left": [0, 2, 1], "right": [0, 2, 1]}),
-        ("dexmimicgen", {"left": "012", "right": "221"}, True, True, None, {"left": [0, 1, 2], "right": [2, 2, 1]}),
-        # Left subtask 1 replays the demo of right subtask 2 instead of the one shared for index 1.
-        (
-            "dexmimicgen",
-            {"left": "012", "right": "221"},
-            True,
-            False,
-            (("left", 1), ("right", 2)),
-            {"left": [0, 1, 1], "right": [0, 2, 1]},
-        ),
-    ],
-)
-def test_source_demo_is_reselected_per_subtask_and_shared_unless_per_arm(
-    monkeypatch, algorithm, object_refs, per_subtask, per_arm, coordinated, expected
-):
-    # Object i has the same pose in the scene and in demo i only, so demo i is its nearest neighbor.
-    # The right EEF is two subtasks ahead before the left EEF finishes its first one.
-    subtask_lengths = {"left": 8, "right": 2}
+# The right EEF is two subtasks ahead before the left EEF finishes its first one.
+_SUBTASK_LENGTHS = {"left": 8, "right": 2}
+
+
+def _source_selection_generator(algorithm, object_refs, per_subtask, per_arm, coordinated=None) -> DataGenerator:
+    """Build a generator in which demo ``i`` is the nearest neighbor for a subtask on object ``i``."""
     subtasks = {name: [_subtask("s"), _subtask("s"), _subtask("")] for name in object_refs}
     for name, refs in object_refs.items():
         for subtask, object_ref in zip(subtasks[name], refs, strict=True):
@@ -441,7 +420,7 @@ def test_source_demo_is_reselected_per_subtask_and_shared_unless_per_arm(
         for demo in range(3)
     ]
     datastream.source_pool.subtask_boundaries = {
-        name: [[(i * subtask_lengths[name], (i + 1) * subtask_lengths[name]) for i in range(3)]] * 3
+        name: [[(i * _SUBTASK_LENGTHS[name], (i + 1) * _SUBTASK_LENGTHS[name]) for i in range(3)]] * 3
         for name in object_refs
     }
     datastream.get_subtask = lambda eef_name, index: subtasks[eef_name][index]
@@ -452,14 +431,18 @@ def test_source_demo_is_reselected_per_subtask_and_shared_unless_per_arm(
     planner = Mock(config=None, step_size=None)
     planner.get_planned_poses.return_value = [near[0]]
     kwargs = {"motion_planners": {0: planner}} if algorithm == "skillgen" else {}
-    generator = DataGenerator(datastream, get_algorithm(algorithm, **kwargs))
+    return DataGenerator(datastream, get_algorithm(algorithm, **kwargs))
+
+
+def _replayed_source_demos(monkeypatch, generator: DataGenerator) -> dict[str, list[int]]:
+    """Generate one episode without a simulator and return the source demo that each EEF replays per subtask."""
     monkeypatch.setattr(generator, "_reset_environment_for_generation", AsyncMock(return_value=(torch.tensor([0]), {})))
-    replayed = {name: [None] * 3 for name in object_refs}
+    replayed = {name: [None] * 3 for name in generator.datastream.get_eef_names()}
 
     async def execute(multi_waypoint, **kwargs):
         for name, waypoint in multi_waypoint.waypoints.items():
             demo, step = waypoint.passthrough_action[name].tolist()
-            replayed[name][step // subtask_lengths[name]] = demo
+            replayed[name][step // _SUBTASK_LENGTHS[name]] = demo
         return True
 
     monkeypatch.setattr(MultiWaypoint, "execute", execute)
@@ -468,5 +451,39 @@ def test_source_demo_is_reselected_per_subtask_and_shared_unless_per_arm(
             0, None, env_reset_queue=asyncio.Queue(), env_action_queue=asyncio.Queue(), export_demo=False
         )
     )
+    return replayed
 
-    assert replayed == expected
+
+@pytest.mark.parametrize("algorithm", ["mimicgen", "skillgen"])
+@pytest.mark.parametrize("per_arm", [False, True])
+@pytest.mark.parametrize("per_subtask, expected", [(False, [0, 0, 0]), (True, [0, 1, 2])])
+def test_single_arm_source_selection_ignores_select_src_per_arm(monkeypatch, algorithm, per_arm, per_subtask, expected):
+    generator = _source_selection_generator(algorithm, {"left": "012"}, per_subtask, per_arm)
+    assert _replayed_source_demos(monkeypatch, generator) == {"left": expected}
+
+
+def test_single_arm_keeps_a_source_demo_selected_before_the_first_subtask():
+    # ScheduleGen selects the demo for the whole episode when source_selection_anchor is set.
+    generator = _source_selection_generator("mimicgen", {"left": "012"}, per_subtask=False, per_arm=False)
+    selected = {"left": 2}
+    generator.generate_eef_subtask_trajectory(0, "left", 0, generator.randomize_subtask_boundaries(), {}, selected)
+    assert selected == {"left": 2}
+
+
+@pytest.mark.parametrize(
+    "per_subtask, per_arm, coordinated, expected",
+    [
+        (False, False, None, {"left": [0, 0, 0], "right": [0, 0, 0]}),
+        (False, True, None, {"left": [0, 0, 0], "right": [2, 2, 2]}),
+        (True, False, None, {"left": [0, 0, 0], "right": [0, 0, 0]}),
+        (True, True, None, {"left": [0, 1, 2], "right": [2, 2, 1]}),
+        (True, False, (("left", 1), ("right", 2)), {"left": [0, 0, 0], "right": [0, 0, 0]}),
+        (False, True, (("left", 1), ("right", 2)), {"left": [0, 2, 2], "right": [2, 2, 2]}),
+    ],
+)
+def test_multi_arm_source_selection_is_shared_for_the_episode_unless_per_arm(
+    monkeypatch, per_subtask, per_arm, coordinated, expected
+):
+    object_refs = {"left": "012", "right": "221"}
+    generator = _source_selection_generator("dexmimicgen", object_refs, per_subtask, per_arm, coordinated)
+    assert _replayed_source_demos(monkeypatch, generator) == expected
