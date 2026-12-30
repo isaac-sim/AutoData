@@ -83,19 +83,28 @@ class WaypointSequence:
         assert isinstance(action_noise, (float, torch.Tensor))
 
         num_timesteps = poses.shape[0]
+        if num_timesteps == 0:
+            return cls()
         if isinstance(action_noise, float):
             action_noise = action_noise * torch.ones((num_timesteps, 1), dtype=torch.float32)
         action_noise = action_noise.reshape(-1, 1)
 
-        # Copy the batched tensors before slicing. A single deepcopy preserves shared
-        # storage across channels without walking a graph of per-step tensor views.
-        poses, passthrough_actions, action_noise, joint_positions = deepcopy((
-            poses,
-            passthrough_actions,
-            action_noise,
-            joint_positions[:num_timesteps] if joint_positions is not None else None,
-        ))
-        result = cls()
+        # Grad-tracked inputs need the original slice-then-copy order. In
+        # no_grad, computed tensors can be non-leaves even when their slices are leaves.
+        copy_per_step = (
+            poses.requires_grad
+            or action_noise.requires_grad
+            or any(channel.requires_grad for channel in passthrough_actions.values())
+        )
+        if not copy_per_step:
+            # Copy the batches together to preserve storage shared across channels.
+            poses, passthrough_actions, action_noise, joint_positions = deepcopy((
+                poses,
+                passthrough_actions,
+                action_noise,
+                joint_positions[:num_timesteps] if joint_positions is not None else None,
+            ))
+        sequence: list[Waypoint] = []
         for t in range(num_timesteps):
             joint_seed = None
             if joint_positions is not None and t < len(joint_positions):
@@ -103,7 +112,7 @@ class WaypointSequence:
             passthrough_action = {
                 channel_name: channel_tensor[t] for channel_name, channel_tensor in passthrough_actions.items()
             }
-            result.sequence.append(
+            sequence.append(
                 Waypoint(
                     pose=poses[t],
                     passthrough_action=passthrough_action,
@@ -111,6 +120,10 @@ class WaypointSequence:
                     joint_seed=joint_seed,
                 )
             )
+        if copy_per_step:
+            return cls(sequence=sequence)
+        result = cls()
+        result.sequence = sequence
         return result
 
     def get_poses(self) -> list[torch.Tensor]:

@@ -79,6 +79,21 @@ def test_sequence_from_poses_owns_inputs_and_preserves_shared_channels():
     assert seq[0].passthrough_action["arm"][0] == 0
 
 
+@pytest.mark.parametrize("context", [torch.no_grad, torch.inference_mode])
+def test_sequence_from_computed_inputs_during_inference(context):
+    poses = torch.ones(2, 4, 4, requires_grad=True) * 2
+    actions = torch.ones(2, 3, requires_grad=True) * 3
+    noise = torch.ones(2, requires_grad=True) * 0.1
+    with context():
+        seq = WaypointSequence.from_poses(poses, {"arm": actions}, noise)
+        assert seq[1].pose.requires_grad == poses[1].requires_grad
+        assert torch.equal(seq[1].pose, poses[1])
+        assert torch.equal(seq[1].passthrough_action["arm"], actions[1])
+        assert torch.equal(seq[1].noise, noise[1])
+        seq[1].pose.zero_()
+        assert torch.all(poses == 2)
+
+
 def test_sequence_rejects_non_waypoint():
     with pytest.raises(AssertionError):
         WaypointSequence(sequence=[object()])
