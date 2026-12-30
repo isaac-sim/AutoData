@@ -83,10 +83,27 @@ class WaypointSequence:
         assert isinstance(action_noise, (float, torch.Tensor))
 
         num_timesteps = poses.shape[0]
+        if num_timesteps == 0:
+            return cls()
         if isinstance(action_noise, float):
             action_noise = action_noise * torch.ones((num_timesteps, 1), dtype=torch.float32)
         action_noise = action_noise.reshape(-1, 1)
 
+        # Grad-tracked inputs need the original slice-then-copy order. In
+        # no_grad, computed tensors can be non-leaves even when their slices are leaves.
+        copy_per_step = (
+            poses.requires_grad
+            or action_noise.requires_grad
+            or any(channel.requires_grad for channel in passthrough_actions.values())
+        )
+        if not copy_per_step:
+            # Copy the batches together to preserve storage shared across channels.
+            poses, passthrough_actions, action_noise, joint_positions = deepcopy((
+                poses,
+                passthrough_actions,
+                action_noise,
+                joint_positions[:num_timesteps] if joint_positions is not None else None,
+            ))
         sequence: list[Waypoint] = []
         for t in range(num_timesteps):
             joint_seed = None
@@ -103,7 +120,11 @@ class WaypointSequence:
                     joint_seed=joint_seed,
                 )
             )
-        return cls(sequence=sequence)
+        if copy_per_step:
+            return cls(sequence=sequence)
+        result = cls()
+        result.sequence = sequence
+        return result
 
     def get_poses(self) -> list[torch.Tensor]:
         return [w.pose[:2, 3] for w in self.sequence]

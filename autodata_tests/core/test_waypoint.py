@@ -56,6 +56,63 @@ def test_sequence_from_poses_per_step_tensor_noise():
     assert torch.allclose(seq[1].noise, torch.tensor(0.3))
 
 
+def test_sequence_from_poses_owns_inputs_and_preserves_shared_channels():
+    poses = torch.eye(4).repeat(3, 1, 1).transpose(1, 2)
+    actions = torch.arange(18, dtype=torch.float32).view(3, 6)[:, ::2]
+    noise = torch.tensor([0.1, 0.2, 0.3])
+    seeds = [torch.ones(2)]
+    seq = WaypointSequence.from_poses(poses, {"arm": actions, "shared": actions}, noise, seeds)
+
+    poses.zero_()
+    actions.zero_()
+    noise.zero_()
+    seeds[0].zero_()
+    torch.testing.assert_close(seq[1].pose, torch.eye(4))
+    torch.testing.assert_close(seq[1].passthrough_action["arm"], torch.tensor([6.0, 8.0, 10.0]))
+    torch.testing.assert_close(seq[1].noise, torch.tensor(0.2))
+    torch.testing.assert_close(seq[0].joint_seed, torch.ones(2))
+    assert seq[1].joint_seed is None
+
+    seq[1].passthrough_action["arm"].fill_(42)
+    assert torch.all(seq[1].passthrough_action["shared"] == 42)
+    assert torch.all(actions == 0)
+    assert seq[0].passthrough_action["arm"][0] == 0
+
+
+@pytest.mark.parametrize("context", [torch.no_grad, torch.inference_mode])
+def test_sequence_from_computed_inputs_during_inference(context):
+    poses = torch.ones(2, 4, 4, requires_grad=True) * 2
+    actions = torch.ones(2, 3, requires_grad=True) * 3
+    noise = torch.ones(2, requires_grad=True) * 0.1
+    with context():
+        seq = WaypointSequence.from_poses(poses, {"arm": actions}, noise)
+        assert seq[1].pose.requires_grad == poses[1].requires_grad
+        assert torch.equal(seq[1].pose, poses[1])
+        assert torch.equal(seq[1].passthrough_action["arm"], actions[1])
+        assert torch.equal(seq[1].noise, noise[1])
+        seq[1].pose.zero_()
+        assert torch.all(poses == 2)
+
+
+@pytest.mark.parametrize("context", [torch.no_grad, torch.inference_mode])
+def test_sequence_from_inputs_computed_inside_inference(context):
+    with context():
+        poses = torch.ones(2, 4, 4, requires_grad=True) * 2
+        actions = torch.ones(2, 3, requires_grad=True) * 3
+        noise = torch.ones(2, requires_grad=True) * 0.1
+        seq = WaypointSequence.from_poses(poses, {"arm": actions}, noise)
+
+        for source, result in (
+            (poses, seq[1].pose),
+            (actions, seq[1].passthrough_action["arm"]),
+            (noise, seq[1].noise),
+        ):
+            assert not source.requires_grad and not result.requires_grad
+            torch.testing.assert_close(result, source[1])
+            result.zero_()
+            assert torch.all(source[1] != 0)
+
+
 def test_sequence_rejects_non_waypoint():
     with pytest.raises(AssertionError):
         WaypointSequence(sequence=[object()])
