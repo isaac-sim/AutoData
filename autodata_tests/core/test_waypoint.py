@@ -94,6 +94,25 @@ def test_sequence_from_computed_inputs_during_inference(context):
         assert torch.all(poses == 2)
 
 
+@pytest.mark.parametrize("context", [torch.no_grad, torch.inference_mode])
+def test_sequence_from_inputs_computed_inside_inference(context):
+    with context():
+        poses = torch.ones(2, 4, 4, requires_grad=True) * 2
+        actions = torch.ones(2, 3, requires_grad=True) * 3
+        noise = torch.ones(2, requires_grad=True) * 0.1
+        seq = WaypointSequence.from_poses(poses, {"arm": actions}, noise)
+
+        for source, result in (
+            (poses, seq[1].pose),
+            (actions, seq[1].passthrough_action["arm"]),
+            (noise, seq[1].noise),
+        ):
+            assert not source.requires_grad and not result.requires_grad
+            torch.testing.assert_close(result, source[1])
+            result.zero_()
+            assert torch.all(source[1] != 0)
+
+
 def test_sequence_rejects_non_waypoint():
     with pytest.raises(AssertionError):
         WaypointSequence(sequence=[object()])
