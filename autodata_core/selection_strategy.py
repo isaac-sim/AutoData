@@ -146,8 +146,12 @@ class RandomStrategy(SelectionStrategy):
         src_subtask_datagen_infos,
         object_nodal_positions=None,
     ) -> int:
-        n_src_demo = len(src_subtask_datagen_infos)
-        return torch.randint(0, n_src_demo, (1,)).item()
+        return self.sample_index(len(src_subtask_datagen_infos))
+
+    @staticmethod
+    def sample_index(num_demos: int) -> int:
+        """Draw one uniform index from a pool of ``num_demos`` demonstrations."""
+        return torch.randint(0, num_demos, (1,)).item()
 
 
 class NearestNeighborObjectStrategy(SelectionStrategy):
