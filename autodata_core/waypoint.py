@@ -87,7 +87,15 @@ class WaypointSequence:
             action_noise = action_noise * torch.ones((num_timesteps, 1), dtype=torch.float32)
         action_noise = action_noise.reshape(-1, 1)
 
-        sequence: list[Waypoint] = []
+        # Copy the batched tensors before slicing. A single deepcopy preserves shared
+        # storage across channels without walking a graph of per-step tensor views.
+        poses, passthrough_actions, action_noise, joint_positions = deepcopy((
+            poses,
+            passthrough_actions,
+            action_noise,
+            joint_positions[:num_timesteps] if joint_positions is not None else None,
+        ))
+        result = cls()
         for t in range(num_timesteps):
             joint_seed = None
             if joint_positions is not None and t < len(joint_positions):
@@ -95,7 +103,7 @@ class WaypointSequence:
             passthrough_action = {
                 channel_name: channel_tensor[t] for channel_name, channel_tensor in passthrough_actions.items()
             }
-            sequence.append(
+            result.sequence.append(
                 Waypoint(
                     pose=poses[t],
                     passthrough_action=passthrough_action,
@@ -103,7 +111,7 @@ class WaypointSequence:
                     joint_seed=joint_seed,
                 )
             )
-        return cls(sequence=sequence)
+        return result
 
     def get_poses(self) -> list[torch.Tensor]:
         return [w.pose[:2, 3] for w in self.sequence]

@@ -56,6 +56,29 @@ def test_sequence_from_poses_per_step_tensor_noise():
     assert torch.allclose(seq[1].noise, torch.tensor(0.3))
 
 
+def test_sequence_from_poses_owns_inputs_and_preserves_shared_channels():
+    poses = torch.eye(4).repeat(3, 1, 1).transpose(1, 2)
+    actions = torch.arange(18, dtype=torch.float32).view(3, 6)[:, ::2]
+    noise = torch.tensor([0.1, 0.2, 0.3])
+    seeds = [torch.ones(2)]
+    seq = WaypointSequence.from_poses(poses, {"arm": actions, "shared": actions}, noise, seeds)
+
+    poses.zero_()
+    actions.zero_()
+    noise.zero_()
+    seeds[0].zero_()
+    torch.testing.assert_close(seq[1].pose, torch.eye(4))
+    torch.testing.assert_close(seq[1].passthrough_action["arm"], torch.tensor([6.0, 8.0, 10.0]))
+    torch.testing.assert_close(seq[1].noise, torch.tensor(0.2))
+    torch.testing.assert_close(seq[0].joint_seed, torch.ones(2))
+    assert seq[1].joint_seed is None
+
+    seq[1].passthrough_action["arm"].fill_(42)
+    assert torch.all(seq[1].passthrough_action["shared"] == 42)
+    assert torch.all(actions == 0)
+    assert seq[0].passthrough_action["arm"][0] == 0
+
+
 def test_sequence_rejects_non_waypoint():
     with pytest.raises(AssertionError):
         WaypointSequence(sequence=[object()])
