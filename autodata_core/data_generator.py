@@ -440,7 +440,11 @@ class DataGenerator:
 
         is_first_subtask = subtask_ind == 0
         need_selection = is_first_subtask or policy.select_src_per_subtask
-        if not policy.select_src_per_arm:
+        is_multi_arm = len(self.datastream.get_eef_names()) > 1
+        # select_src_per_arm has no effect with a single EEF, where only select_src_per_subtask counts.
+        reselect = policy.select_src_per_arm if is_multi_arm else policy.select_src_per_subtask
+        if not reselect:
+            # Keep a demo that is already selected for the episode, also one preselected by ScheduleGen's source anchor.
             need_selection = need_selection and selected_src_demo_inds[eef_name] is None
 
         use_delta_transform, coord_transform_scheme = self._resolve_coordination_for_subtask(
